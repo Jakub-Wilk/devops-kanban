@@ -155,10 +155,28 @@ document.addEventListener('dragstart', (e) => {
 }, true);
 "#;
 
+/// WebKit offers values typed earlier in a field (and on some systems autocorrects and
+/// capitalises) — noise in search boxes, IDs and times. Any text field that gets focus has it
+/// turned off, unless the field sets `autocomplete` itself; one listener covers every field,
+/// including ones added later. Spellcheck stays on for descriptions and notes.
+const NO_AUTOCOMPLETE_JS: &str = r#"
+if (window.__noAutocomplete) return;
+window.__noAutocomplete = true;
+document.addEventListener('focusin', (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+  if (!el.hasAttribute('autocomplete')) el.setAttribute('autocomplete', 'off');
+  el.setAttribute('autocorrect', 'off');
+  el.setAttribute('autocapitalize', 'off');
+}, true);
+"#;
+
+/// Installs the document-wide scripts above once.
 #[component]
 fn SelectionGuard() -> Element {
     use_hook(|| {
         let _ = document::eval(SELECTION_JS);
+        let _ = document::eval(NO_AUTOCOMPLETE_JS);
     });
     rsx! {}
 }
