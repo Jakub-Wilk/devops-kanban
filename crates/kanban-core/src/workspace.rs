@@ -140,7 +140,8 @@ impl Workspace {
         work_item_types.sort();
         work_item_types.dedup();
 
-        // State colors per type, concurrently. Without them pills fall back to category colors.
+        // Every state of each type, with category and color, concurrently. Without them a type
+        // keeps the backlog configuration's states and pills fall back to category colors.
         let mut set = JoinSet::new();
         for t in &work_item_types {
             let (client, project, t) = (client.clone(), project.to_owned(), t.clone());
@@ -151,9 +152,9 @@ impl Workspace {
         }
         while let Some(joined) = set.join_next().await {
             match joined {
-                Ok((t, Ok(dtos))) => states.set_colors(&t, &dtos),
+                Ok((t, Ok(dtos))) => states.set_type_states(&t, &dtos),
                 Ok((t, Err(e))) => {
-                    tracing::warn!(work_item_type = %t, error = %e, "no state colors")
+                    tracing::warn!(work_item_type = %t, error = %e, "no states for type")
                 }
                 Err(_) => {}
             }

@@ -248,10 +248,44 @@ fn state_colors_from_ado_with_category_fallback() {
     assert_eq!(states.color("User Story", "Blocked"), "007acc"); // no colors yet: InProgress
     let dtos: ListResponse<ado_client::WorkItemStateDto> =
         fixture("workitemtype_states_story.json");
-    states.set_colors("User Story", &dtos.value);
+    states.set_type_states("User Story", &dtos.value);
     assert_eq!(states.color("User Story", "Blocked"), "b20b1e");
     assert_eq!(states.color("User Story", "Done"), "ff9d00");
     assert_eq!(states.color("Feature", "Active"), "007acc");
+}
+
+#[test]
+fn type_states_replace_the_backlog_mapping() {
+    let cfg: BacklogConfigurationDto = fixture("backlog_configuration.json");
+    let mut states = StateMap::from_backlog(&cfg);
+    // The backlog configuration leaves `Removed` out.
+    assert_eq!(states.category("Task", "Removed"), StateCategory::Unknown);
+    let dtos: ListResponse<ado_client::WorkItemStateDto> = fixture("workitemtype_states_task.json");
+    states.set_type_states("Task", &dtos.value);
+    assert_eq!(states.category("Task", "Removed"), StateCategory::Removed);
+    assert_eq!(
+        states.category("Task", "TEST-FAILED"),
+        StateCategory::Resolved
+    );
+    assert_eq!(states.color("Task", "Blocked"), "e60017");
+    // ADO's order within each category, `Proposed` first.
+    assert_eq!(
+        states.states("Task"),
+        [
+            "New",
+            "Active",
+            "Blocked",
+            "Paused",
+            "Done",
+            "TEST-ACTIVE",
+            "TEST-FAILED",
+            "Closed",
+            "Removed"
+        ]
+    );
+    // A type the backlog doesn't know gets its states too.
+    states.set_type_states("Issue", &dtos.value);
+    assert_eq!(states.states("Issue").len(), 9);
 }
 
 #[test]

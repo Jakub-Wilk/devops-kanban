@@ -38,7 +38,7 @@ of 401, so treat any non-JSON 203 as `Unauthorized`. Required PAT scope: `vso.wo
 | Update | `PATCH {p}/_apis/wit/workitems/{id}` | 7.1 | Move, edit (JSON Patch) |
 | Create | `POST {p}/_apis/wit/workitems/${type}` | 7.1 | New card (JSON Patch) |
 | WIT types | `GET {p}/_apis/wit/workitemtypes` | 7.1 | Type colours. Large response (includes `xmlForm`), so fetched once per load |
-| WIT states | `GET {p}/_apis/wit/workitemtypes/{type}/states` | 7.1 | State colours and categories |
+| WIT states | `GET {p}/_apis/wit/workitemtypes/{type}/states` | 7.1 | Every state of the type with its colour and category, fetched per type at load. The source of each type's states |
 | Type icons | `GET _apis/wit/workItemIcons/{icon}?color={hex}&v=2` with `Accept: image/svg+xml` | 7.1 | The type's icon (`icon.id` from WIT types) as SVG in the type colour; with JSON it returns only `{id, url}`. Fetched per type at load, kept in the cache, shown as an `<img>` `data:` URI so the SVG can't run anything |
 | Comments | `GET/POST {p}/_apis/wit/workItems/{id}/comments` | 7.1-preview.4 | Discussion |
 | Reorder | `PATCH {p}/{t}/_apis/work/workitemsorder` | 7.1 | Position within a column |
@@ -113,7 +113,9 @@ of 401, so treat any non-JSON 203 as `Unauthorized`. Required PAT scope: `vso.wo
   rest and shown under their parent (`System.Parent`) on the List, the kanban cards and the Timeline.
   A new task gets its parent's `System.IterationPath`, as on ADO's own board.
 - The state categories (`Proposed`/`InProgress`/`Resolved`/`Completed`/`Removed`) are how we reason
-  about states without hardcoding custom names.
+  about states without hardcoding custom names. Each type's states and categories come from
+  `wit/workitemtypes/{type}/states`. `workItemTypeMappedStates` is only a fallback when that call
+  fails, because it leaves states out (`Removed`, at least).
 
 ## Querying cards
 
@@ -183,8 +185,9 @@ dialog wants the latest revision),
   Saving again is the user's call.
 - The State menu offers only the states mapped by the item's kanban columns that aren't hidden
   (`Board::visible_states`), so a state can't land a card in a column the user can't see. A card
-  already in such a state keeps it listed. Tasks and top-level items have no kanban and get every
-  state of their type.
+  already in such a state keeps it listed. Tasks, Bugs and top-level items have no kanban and get
+  every state of their type, from `wit/workitemtypes/{type}/states`. A state ADO gives no known
+  category is listed under "Other" rather than dropped.
 - A column's "New" button on the kanban presets the column's state. If the user keeps it, the
   create also writes the board's own `WEF_…_Kanban.Column` (never `System.BoardColumn`), so the card
   lands in that column even when another column maps the same state.

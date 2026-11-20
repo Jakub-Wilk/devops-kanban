@@ -553,12 +553,15 @@ pub fn offered_states(
     }
 }
 
-const STATE_GROUPS: [(StateCategory, &str); 5] = [
+/// The last group catches states ADO didn't categorise for us, so none ever drops out of the menu
+/// (the item's current state least of all).
+const STATE_GROUPS: [(StateCategory, &str); 6] = [
     (StateCategory::Proposed, "Not started"),
     (StateCategory::InProgress, "In progress"),
     (StateCategory::Resolved, "Resolved"),
     (StateCategory::Completed, "Finished"),
     (StateCategory::Removed, "Removed"),
+    (StateCategory::Unknown, "Other"),
 ];
 
 /// State as a pill; the menu groups the type's states by category and says which column each
