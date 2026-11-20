@@ -15,7 +15,7 @@ use kanban_core::{Card, CardId, StateCategory, Workspace};
 use crate::components::filters::{ItemFilters, ItemTab, view_prefs};
 use crate::components::icons;
 use crate::components::item_dialog::{open_edit, open_new};
-use crate::components::widgets::{Assignee, Icon, Prio, StatePill, TypeIcon, today};
+use crate::components::widgets::{Assignee, Icon, StatePill, TypeIcon, today};
 use crate::services;
 use crate::state::use_app;
 
@@ -485,7 +485,6 @@ fn TlInfo(data: Shared<RowData>, is_open: bool, expanded: Signal<HashSet<CardId>
     rsx! {
         div { class: "tl-info",
             span { class: "id", "{id}" }
-            Prio { priority: card.priority }
             div { class: "c-title",
                 if n_tasks > 0 {
                     button {

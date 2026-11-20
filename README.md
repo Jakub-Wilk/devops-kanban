@@ -7,7 +7,7 @@ Azure DevOps web UI. Time can be logged through 7pace Timetracker. Every change 
 straight back to Azure DevOps or 7pace. There is no server and no separate database.
 
 > **Status:** first implementation. A List of the whole backlog tree (epics down to tasks, in
-> aligned columns, expandable per row or per level, sortable by due date or priority), a kanban
+> aligned columns, expandable per row or per level, sortable by due date), a kanban
 > (the team's real Features and Stories boards, with hideable columns, a per-person WIP meter and
 > "Move back" after a move) and a timeline, with drag and drop written back to Azure DevOps.
 > Items are created and edited in a two-column dialog (searchable parent, tags, description, state

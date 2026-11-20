@@ -83,7 +83,6 @@ fn card_fields_parse() {
     let cards = cards();
     let c = &cards[&111354];
     assert_eq!(c.rev, 11);
-    assert_eq!(c.priority, Some(3));
     assert_eq!(c.parent, Some(118181));
     assert_eq!(c.tags, vec!["jira:P1-125"]);
     assert_eq!(c.area_leaf(), "Penny");

@@ -5,8 +5,8 @@
 //! a parent outside the board) follow the epics in a "Without a parent" group, with their own
 //! subtrees.
 //! In backlog order (the default) rows can be dragged to reorder among siblings with the same
-//! parent (never reparented), which goes through `workitemsorder`. Sorting by target date or
-//! priority (click the Due or Pri header) reorders siblings locally and turns dragging off.
+//! parent (never reparented), which goes through `workitemsorder`. Sorting by target date (click
+//! the Due header) reorders siblings locally and turns dragging off.
 //! Rows share one column grid with a sticky header, so cells line up at every depth. Row style (tint, accent bar, type icon) follows
 //! `appearance.list`.
 
@@ -20,7 +20,7 @@ use kanban_core::{Card, CardId, StateCategory, Workspace};
 use crate::components::filters::{ItemFilters, ItemTab, update_view_prefs, view_prefs};
 use crate::components::icons;
 use crate::components::item_dialog::{open_edit, open_new, open_new_top_level};
-use crate::components::widgets::{Assignee, DateLabel, Icon, Prio, StatePill, TypeIcon};
+use crate::components::widgets::{Assignee, DateLabel, Icon, StatePill, TypeIcon};
 use crate::services;
 use crate::state::{Drag, use_app};
 
@@ -86,20 +86,11 @@ pub fn EpicList(search_focus: Signal<Option<std::rc::Rc<MountedData>>>) -> Eleme
     let sort = view.list_sort;
     let rows = match sort {
         ListSort::Backlog => rows,
-        // No date / no priority last; ties keep backlog order.
+        // No date last; ties keep backlog order.
         // Items without a parent stay in their group after the epics (the `orphan` key first).
         ListSort::TargetDate => filters::sort_siblings(rows, |r| {
             let d = ws.cards.get(&r.id).and_then(|c| c.target_date);
             (r.orphan, d.is_none(), d)
-        }),
-        ListSort::Priority => filters::sort_siblings(rows, |r| {
-            let p = ws
-                .cards
-                .get(&r.id)
-                .and_then(|c| c.priority)
-                .filter(|p| *p > 0)
-                .unwrap_or(u8::MAX);
-            (r.orphan, p)
         }),
     };
     let (project, team) = (ws.project.clone(), ws.team.clone());
@@ -226,12 +217,10 @@ pub fn EpicList(search_focus: Signal<Option<std::rc::Rc<MountedData>>>) -> Eleme
             div { class: "lhead", role: "row",
                 span {}
                 span { role: "columnheader", "ID" }
-                SortHead { label: "Pri", this: ListSort::Priority, sort, on_sort: on_sort.clone() }
                 span { role: "columnheader", if sort == ListSort::Backlog { "Title · backlog order" } else { "Title" } }
                 span { role: "columnheader", "Status" }
                 span { role: "columnheader", "Progress" }
                 span { role: "columnheader", class: "c-area", "Area" }
-                span { role: "columnheader", class: "c-sprint", "Sprint" }
                 SortHead { label: "Due", this: ListSort::TargetDate, sort, on_sort: on_sort.clone() }
                 span { role: "columnheader", class: "sr-only", "Assigned to" }
             }
@@ -368,7 +357,6 @@ fn ListRowView(
                 }
             }
             span { class: "id", role: "cell", "{id}" }
-            span { role: "cell", Prio { priority: card.priority } }
             span { class: "title-cell", role: "cell", style: "padding-left: {row.depth as usize * 24}px",
                 if row.has_children {
                     button {
@@ -432,7 +420,6 @@ fn ListRowView(
                 }
             }
             span { class: "c-area area", role: "cell", "data-tip": "Area: {card.area_path}", "{card.area_leaf()}" }
-            span { class: "c-sprint iter", role: "cell", "data-tip": "{card.iteration_path}", "{card.iteration_leaf()}" }
             span { role: "cell", DateLabel { date: card.target_date, open: open_state } }
             span { class: "c-own", role: "cell", Assignee { id, person: card.assigned_to.clone(), title: card.title.clone() } }
         }

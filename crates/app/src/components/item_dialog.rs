@@ -1,5 +1,5 @@
 //! New / edit dialog for epics and work items: writing on the left (title, parent, tags,
-//! description), planning in a side column (type, state, priority, assignee, target date, area),
+//! description), planning in a side column (type, state, assignee, target date, area),
 //! and a footer that says what will be created or lists the unsaved changes. Editing loads the
 //! full item first (description, who changed it); a save that hits someone else's edit keeps the
 //! dialog open with the user's changes rebased onto the new revision.
@@ -18,7 +18,6 @@ use crate::components::widgets::{Icon, short_date};
 use crate::services::{self, ItemDetails, SaveOutcome, toast};
 use crate::state::{AppState, Conflict, DialogState, NewInColumn, ToastKind, use_app};
 
-const PRIORITIES: [&str; 4] = ["Critical", "High", "Medium", "Low"];
 const EDITOR_ID: &str = "item-description";
 /// Parents in the "Recently changed" group of the picker.
 const RECENT_PARENTS: usize = 3;
@@ -50,7 +49,6 @@ pub fn open_new(
         work_item_type,
         parent,
         area,
-        priority: 2,
         assignee,
         state,
         ..ItemDraft::default()
@@ -232,7 +230,6 @@ fn shown(ws: &Workspace, d: &ItemDraft, field: ItemField) -> String {
         ItemField::Tags => d.tags.join(", "),
         ItemField::Description => String::new(),
         ItemField::State => d.state.clone(),
-        ItemField::Priority => format!("P{}", d.priority),
         ItemField::Assignee => services::assignees(ws)
             .into_iter()
             .find(|p| p.unique_name == d.assignee)
@@ -879,37 +876,6 @@ fn DialogBody() -> Element {
                                 onpick: move |s: String| set(&move |f| f.state = s.clone()),
                             }
                             if let Some(n) = state_note { span { class: "hint", "{n}" } }
-                        }
-                        div { class: "fld",
-                            div { class: "fld-top",
-                                span { class: "lbl", id: "dlg-prio-l", "Priority" }
-                                if changed(ItemField::Priority) {
-                                    span { class: "changed", "Changed" }
-                                } else {
-                                    span { class: "hint", "{PRIORITIES[usize::from(form.priority.clamp(1, 4)) - 1]}" }
-                                }
-                            }
-                            div { class: "seg2 c4", role: "radiogroup", aria_labelledby: "dlg-prio-l",
-                                for (i, label) in PRIORITIES.iter().enumerate() {
-                                    {
-                                        let p = i as u8 + 1;
-                                        rsx! {
-                                            button {
-                                                key: "{p}",
-                                                class: if form.priority == p { "on" } else { "" },
-                                                r#type: "button",
-                                                role: "radio",
-                                                aria_checked: "{form.priority == p}",
-                                                aria_label: "Priority {p}, {label}",
-                                                "data-tip": "{label}",
-                                                onclick: move |_| set(&move |f| f.priority = p),
-                                                span { class: "pq p{p}", aria_hidden: "true", b {} b {} b {} b {} }
-                                                span { class: "mono", "P{p}" }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
                         }
                         div { class: "side-sep" }
                         div { class: "fld",

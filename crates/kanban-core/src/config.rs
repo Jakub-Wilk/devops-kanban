@@ -193,20 +193,20 @@ pub struct ViewPrefs {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ListSort {
+    /// `priority` was a sort before priority was dropped from the app; it reads as backlog order.
     #[default]
+    #[serde(alias = "priority")]
     Backlog,
     TargetDate,
-    Priority,
 }
 
 impl ListSort {
-    pub const ALL: [Self; 3] = [Self::Backlog, Self::TargetDate, Self::Priority];
+    pub const ALL: [Self; 2] = [Self::Backlog, Self::TargetDate];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Backlog => "Backlog order",
             Self::TargetDate => "Target date",
-            Self::Priority => "Priority",
         }
     }
 
@@ -214,7 +214,6 @@ impl ListSort {
         match self {
             Self::Backlog => "backlog",
             Self::TargetDate => "target_date",
-            Self::Priority => "priority",
         }
     }
 }
@@ -498,6 +497,12 @@ mod tests {
         assert_eq!(s.appearance.kanban.accent, AccentSide::Off);
         let back = Settings::from_toml(&s.to_toml().unwrap()).unwrap();
         assert_eq!(back.appearance, s.appearance);
+    }
+
+    #[test]
+    fn old_priority_sort_reads_as_backlog() {
+        let s: ListSort = toml::Value::String("priority".into()).try_into().unwrap();
+        assert_eq!(s, ListSort::Backlog);
     }
 
     #[test]

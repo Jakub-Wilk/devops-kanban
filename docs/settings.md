@@ -101,7 +101,7 @@ search box is not saved. Empty lists mean "no filter".
 | Key                     | Type     | Default | Meaning |
 |-------------------------|----------|---------|---------|
 | `iteration`             | string?  | none    | Iteration path from the header picker (includes child iterations) |
-| `list_sort`             | string   | `backlog` | Order of the List within each parent: `backlog` (ADO rank; the only order you can drag in), `target_date` or `priority` |
+| `list_sort`             | string   | `backlog` | Order of the List within each parent: `backlog` (ADO rank; the only order you can drag in) or `target_date` |
 | `<tab>.epic_states`     | string[] | `[]`    | Epic statuses shown |
 | `<tab>.assignees`       | string[] | `[]`    | `@me`, `@unassigned` or a `uniqueName` |
 | `<tab>.areas`           | string[] | `[]`    | Area paths, each including the areas below it |

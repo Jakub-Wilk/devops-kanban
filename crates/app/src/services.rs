@@ -789,7 +789,6 @@ pub async fn update_item(
             c.parent = draft.parent;
             c.tags.clone_from(&draft.tags);
             c.state.clone_from(&draft.state);
-            c.priority = Some(draft.priority);
             c.assigned_to = people.into_iter().find(|p| p.unique_name == draft.assignee);
             c.target_date = draft.target_date;
             c.area_path.clone_from(&draft.area);

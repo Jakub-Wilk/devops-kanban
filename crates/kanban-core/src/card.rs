@@ -29,7 +29,6 @@ pub mod fields {
     pub const AREA_PATH: &str = "System.AreaPath";
     pub const ITERATION_PATH: &str = "System.IterationPath";
     pub const CHANGED_DATE: &str = "System.ChangedDate";
-    pub const PRIORITY: &str = "Microsoft.VSTS.Common.Priority";
     pub const TARGET_DATE: &str = "Microsoft.VSTS.Scheduling.TargetDate";
     pub const COMPLETED_WORK: &str = "Microsoft.VSTS.Scheduling.CompletedWork";
     /// HTML; fetched with the cards (their first line and expanded details show it).
@@ -94,8 +93,6 @@ pub struct Card {
     pub tags: Vec<String>,
     pub order: Option<f64>,
     pub parent: Option<CardId>,
-    /// 1 (critical) – 4 (low).
-    pub priority: Option<u8>,
     pub target_date: Option<Date>,
     pub area_path: String,
     pub iteration_path: String,
@@ -130,7 +127,6 @@ impl Card {
             fields::AREA_PATH,
             fields::ITERATION_PATH,
             fields::CHANGED_DATE,
-            fields::PRIORITY,
             fields::TARGET_DATE,
             fields::COMPLETED_WORK,
             fields::DESCRIPTION,
@@ -165,10 +161,6 @@ impl Card {
                 .get(fields::PARENT)
                 .and_then(Value::as_u64)
                 .map(|p| p as CardId),
-            priority: f
-                .get(fields::PRIORITY)
-                .and_then(Value::as_u64)
-                .map(|p| p.clamp(1, 4) as u8),
             target_date: str_of(fields::TARGET_DATE)
                 .as_deref()
                 .and_then(parse_date_field),
@@ -233,7 +225,6 @@ pub fn fields_to_fetch(order_field: &str, card_fields: &[String]) -> Vec<String>
         fields::AREA_PATH,
         fields::ITERATION_PATH,
         fields::CHANGED_DATE,
-        fields::PRIORITY,
         fields::TARGET_DATE,
         fields::COMPLETED_WORK,
         fields::DESCRIPTION,

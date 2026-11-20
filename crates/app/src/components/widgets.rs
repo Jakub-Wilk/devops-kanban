@@ -1,5 +1,5 @@
-//! Small building blocks shared by the tabs: icons, state pills, priority badges, work item type
-//! icons, avatars (ADO profile pictures over initials), the "assign to me" disc and dates.
+//! Small building blocks shared by the tabs: icons, state pills, work item type icons,
+//! avatars (ADO profile pictures over initials), the "assign to me" disc and dates.
 
 use dioxus::prelude::*;
 use kanban_core::card::Person;
@@ -37,23 +37,6 @@ pub fn StatePill(state: String, category: StateCategory, color: String) -> Eleme
     let class = format!("pill c-{} s-{}", category.as_str(), slug(&state));
     rsx! {
         span { class: "{class}", style: "--sc: #{color}", i {} "{state}" }
-    }
-}
-
-/// Priority as four bars: P1 lights all four, P4 one; no priority shows four outlines. The
-/// number stays in the tooltip and the accessible name.
-#[component]
-pub fn Prio(priority: Option<u8>) -> Element {
-    let p = priority.unwrap_or(0).min(4);
-    let title = if p == 0 {
-        "No priority".to_owned()
-    } else {
-        format!("Priority {p}")
-    };
-    rsx! {
-        span { class: "prio p{p}", role: "img", aria_label: "{title}", "data-tip": "{title}",
-            b {} b {} b {} b {}
-        }
     }
 }
 

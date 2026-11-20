@@ -177,14 +177,6 @@ main.panel { padding-top: var(--s5); padding-bottom: 48px; display: flex; flex-d
 .pill { --sc: #6B7686; background: color-mix(in srgb, var(--sc) 22%, var(--panel)); color: color-mix(in srgb, var(--sc) 45%, #fff); }
 .pill i { background: var(--sc); box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
 
-.prio { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; padding: 0 2px; flex: none; }
-.prio b { display: block; width: 3px; border-radius: 1px; background: #3A4352; }
-.prio b:nth-child(1) { height: 5px; } .prio b:nth-child(2) { height: 8px; } .prio b:nth-child(3) { height: 11px; } .prio b:nth-child(4) { height: 14px; }
-.prio.p1 b { background: #FF8A5B; }
-.prio.p2 b:nth-child(-n+3) { background: var(--warn); }
-.prio.p3 b:nth-child(-n+2) { background: var(--accent); }
-.prio.p4 b:nth-child(1) { background: var(--text-2); }
-.prio.p0 b { background: transparent; box-shadow: inset 0 0 0 1px #5B677A; }
 .id { font-family: var(--mono); font-weight: 500; font-size: var(--meta); color: var(--muted); }
 .date { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text-2); font-size: 13px; white-space: nowrap; }
 .date .ico { color: var(--faint); }
@@ -227,7 +219,6 @@ main.panel { padding-top: var(--s5); padding-bottom: 48px; display: flex; flex-d
 .progress { display: flex; align-items: center; gap: var(--s3); width: 170px; }
 .bar-track { flex: 1 1 0; height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transform-origin: left; animation: growX .8s var(--ease) both; transition: width .5s var(--ease); }
-.iter { width: 90px; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s var(--ease); }
 .expand.open { grid-template-rows: 1fr; }
@@ -254,7 +245,7 @@ main.panel { padding-top: var(--s5); padding-bottom: 48px; display: flex; flex-d
 
 /* List tree (components/epic_list.rs): one column grid shared by the header and every row, so
    cells line up at any depth. Indentation happens inside the title cell. */
-.lgrid { --lcols: 18px 64px 34px minmax(0, 1fr) 140px 150px 120px 96px 160px 36px; overflow: clip; }
+.lgrid { --lcols: 18px 64px minmax(0, 1fr) 140px 150px 120px 160px 36px; overflow: clip; }
 .lhead, .lrow { display: grid; grid-template-columns: var(--lcols); align-items: center; column-gap: var(--s3); padding: 0 var(--s4) 0 var(--s1); }
 .lhead { position: sticky; top: 0; z-index: 5; min-height: 40px; background: var(--surface); border-bottom: 1px solid var(--line-strong); color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .hsort { display: inline-flex; align-items: center; gap: var(--s1); justify-self: start; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
@@ -284,19 +275,19 @@ main.panel { padding-top: var(--s5); padding-bottom: 48px; display: flex; flex-d
 .addrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: calc(-1 * var(--s3)) 0 calc(-1 * var(--s2)) calc(-1 * var(--s2)); }
 .lrow .add-child { opacity: 0; flex: none; transition: opacity .15s, background .15s; }
 .lrow:hover .add-child, .lrow .add-child:focus-visible { opacity: 1; }
-.lrow .progress, .lrow .area, .lrow .iter { width: auto; }
+.lrow .progress, .lrow .area { width: auto; }
 .lrow .area { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: 13px; }
 .lrow .c-own { display: flex; justify-content: center; }
 .list-foot { padding: var(--s3) var(--s5); border-top: 1px solid var(--line); color: var(--faint); font-size: var(--meta); }
 @media (max-width: 1100px) {
-  .lgrid { --lcols: 18px 64px 34px minmax(0, 1fr) 140px 150px 160px 36px; }
-  .lgrid .c-area, .lgrid .c-sprint { display: none; }
+  .lgrid { --lcols: 18px 64px minmax(0, 1fr) 140px 150px 160px 36px; }
+  .lgrid .c-area { display: none; }
 }
 @media (max-width: 760px) {
   /* grip · title · status · owner */
   .lgrid { --lcols: 18px minmax(0, 1fr) 120px 36px; }
-  .lgrid .lhead > :is(:nth-child(2), :nth-child(3), :nth-child(6), :nth-child(7), :nth-child(8), :nth-child(9)),
-  .lgrid .lrow > :is(:nth-child(2), :nth-child(3), :nth-child(6), :nth-child(7), :nth-child(8), :nth-child(9)) { display: none; }
+  .lgrid .lhead > :is(:nth-child(2), :nth-child(5), :nth-child(6), :nth-child(7)),
+  .lgrid .lrow > :is(:nth-child(2), :nth-child(5), :nth-child(6), :nth-child(7)) { display: none; }
 }
 
 /* ---------- kanban ---------- */
@@ -757,5 +748,5 @@ main.panel.fill .board-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; -
 
 @media (max-width: 760px) {
   .wrap { padding-left: var(--s4); padding-right: var(--s4); }
-  .area, .iter { display: none; }
+  .area { display: none; }
 }

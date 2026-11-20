@@ -20,7 +20,6 @@ pub enum ItemField {
     Tags,
     Description,
     State,
-    Priority,
     Assignee,
     TargetDate,
     Area,
@@ -28,14 +27,13 @@ pub enum ItemField {
 
 impl ItemField {
     /// Dialog order: left column, then the side column.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 9] = [
         Self::Title,
         Self::Type,
         Self::Parent,
         Self::Tags,
         Self::Description,
         Self::State,
-        Self::Priority,
         Self::Assignee,
         Self::TargetDate,
         Self::Area,
@@ -49,7 +47,6 @@ impl ItemField {
             Self::Tags => "Tags",
             Self::Description => "Description",
             Self::State => "State",
-            Self::Priority => "Priority",
             Self::Assignee => "Assigned to",
             Self::TargetDate => "Target date",
             Self::Area => "Area",
@@ -67,8 +64,6 @@ pub struct ItemDraft {
     /// HTML, as `System.Description` stores it.
     pub description: String,
     pub state: String,
-    /// 1 (critical) – 4 (low).
-    pub priority: u8,
     /// `unique_name`; empty = unassigned.
     pub assignee: String,
     pub target_date: Option<Date>,
@@ -84,7 +79,6 @@ impl ItemDraft {
             tags: card.tags.clone(),
             description,
             state: card.state.clone(),
-            priority: card.priority.unwrap_or(2),
             assignee: card
                 .assigned_to
                 .as_ref()
@@ -103,7 +97,6 @@ impl ItemDraft {
             ItemField::Tags => same_tags(&self.tags, &other.tags),
             ItemField::Description => self.description == other.description,
             ItemField::State => self.state == other.state,
-            ItemField::Priority => self.priority == other.priority,
             ItemField::Assignee => self.assignee == other.assignee,
             ItemField::TargetDate => self.target_date == other.target_date,
             ItemField::Area => self.area == other.area,
@@ -118,7 +111,6 @@ impl ItemDraft {
             ItemField::Tags => self.tags.clone_from(&from.tags),
             ItemField::Description => self.description.clone_from(&from.description),
             ItemField::State => self.state.clone_from(&from.state),
-            ItemField::Priority => self.priority = from.priority,
             ItemField::Assignee => self.assignee.clone_from(&from.assignee),
             ItemField::TargetDate => self.target_date = from.target_date,
             ItemField::Area => self.area.clone_from(&from.area),
@@ -165,9 +157,6 @@ impl ItemDraft {
         }
         if changed(ItemField::State) && !self.state.is_empty() {
             put(fields::STATE, Value::from(self.state.clone()));
-        }
-        if changed(ItemField::Priority) {
-            put(fields::PRIORITY, Value::from(self.priority));
         }
         if changed(ItemField::Assignee) && !(creating && self.assignee.is_empty()) {
             let v = if self.assignee.is_empty() {
@@ -255,7 +244,6 @@ mod tests {
             tags: vec!["print".into(), "performance".into()],
             description: "<p>Hi</p>".into(),
             state: "Active".into(),
-            priority: 1,
             assignee: "me@x".into(),
             target_date: Some(date!(2026 - 11 - 12)),
             area: "Hubert\\Print".into(),
@@ -269,10 +257,10 @@ mod tests {
         d.tags = vec!["Performance".into(), "print".into()];
         assert!(d.changed_fields(&original).is_empty());
         d.state = "Blocked".into();
-        d.priority = 2;
+        d.area = "Hubert\\Web".into();
         assert_eq!(
             d.changed_fields(&original),
-            [ItemField::State, ItemField::Priority]
+            [ItemField::State, ItemField::Area]
         );
     }
 
@@ -305,20 +293,13 @@ mod tests {
             work_item_type: "Task".into(),
             description: "<div>&nbsp;</div>".into(),
             state: "New".into(),
-            priority: 2,
             area: "Hubert".into(),
             ..ItemDraft::default()
         };
         let names: Vec<String> = d.patch_fields(None).into_iter().map(|(f, _)| f).collect();
         assert_eq!(
             names,
-            [
-                fields::TITLE,
-                fields::STATE,
-                fields::PRIORITY,
-                fields::AREA_PATH
-            ]
-            .map(str::to_owned)
+            [fields::TITLE, fields::STATE, fields::AREA_PATH].map(str::to_owned)
         );
         assert_eq!(d.patch_fields(None)[0].1, "New");
     }
@@ -328,23 +309,23 @@ mod tests {
         let old = draft();
         let mut mine = draft();
         mine.state = "Blocked".into();
-        mine.priority = 2;
+        mine.area = "Hubert\\Web".into();
         let mut theirs = draft();
         theirs.target_date = Some(date!(2026 - 11 - 20));
-        theirs.priority = 3;
+        theirs.area = "Hubert\\Mobile".into();
         let changed = mine.rebase(&old, &theirs);
-        assert_eq!(changed, [ItemField::Priority, ItemField::TargetDate]);
-        // Their date (I didn't touch it), my state and my priority (I changed both).
+        assert_eq!(changed, [ItemField::TargetDate, ItemField::Area]);
+        // Their date (I didn't touch it), my state and my area (I changed both).
         assert_eq!(mine.target_date, Some(date!(2026 - 11 - 20)));
         assert_eq!(mine.state, "Blocked");
-        assert_eq!(mine.priority, 2);
+        assert_eq!(mine.area, "Hubert\\Web");
         // Saving now writes only what differs from their version.
         let names: Vec<String> = mine
             .patch_fields(Some(&theirs))
             .into_iter()
             .map(|(f, _)| f)
             .collect();
-        assert_eq!(names, [fields::STATE, fields::PRIORITY].map(str::to_owned));
+        assert_eq!(names, [fields::STATE, fields::AREA_PATH].map(str::to_owned));
     }
 
     #[test]
