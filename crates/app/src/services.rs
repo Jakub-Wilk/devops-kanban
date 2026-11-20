@@ -14,6 +14,7 @@ use ado_client::{AdoClient, AdoError, ClientConfig, PatAuth, PatchDocument, Work
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 use kanban_core::card::{Card, CardId, Person, fields};
+use kanban_core::links::DevTarget;
 use kanban_core::{
     CoreError, ItemDraft, MovePlan, MoveTarget, Settings, StateCategory, SyncEngine, SyncEvent,
     Workspace, cache,
@@ -21,7 +22,9 @@ use kanban_core::{
 use serde_json::Value;
 use time::OffsetDateTime;
 
-use crate::state::{AppState, ItemMeta, MoveBack, NewInColumn, Status, Toast, ToastKind};
+use crate::state::{
+    AppState, DevLinkView, ItemMeta, MoveBack, NewInColumn, Status, Toast, ToastKind,
+};
 
 const TOAST_SECS: u64 = 6;
 
@@ -655,6 +658,37 @@ pub async fn load_item(st: AppState, id: CardId) -> Result<ItemDetails, String> 
             created_by: person(fields::CREATED_BY),
             created: when(fields::CREATED_DATE),
             web_url: client.work_item_web_url(&project, id),
+            dev_links: kanban_core::links::dev_links(dto.relations.as_deref().unwrap_or_default())
+                .into_iter()
+                .map(|l| {
+                    let label = l.label();
+                    let (pull_request, web_url) = match &l.target {
+                        DevTarget::Branch(b) => (
+                            false,
+                            client.git_web_url(
+                                &l.project,
+                                &l.repo,
+                                &[],
+                                Some(("version", &format!("GB{b}"))),
+                            ),
+                        ),
+                        DevTarget::PullRequest(n) => (
+                            true,
+                            client.git_web_url(
+                                &l.project,
+                                &l.repo,
+                                &["pullrequest", &n.to_string()],
+                                None,
+                            ),
+                        ),
+                    };
+                    DevLinkView {
+                        pull_request,
+                        label,
+                        web_url,
+                    }
+                })
+                .collect(),
         },
     })
 }

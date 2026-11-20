@@ -160,6 +160,30 @@ impl AdoClient {
         url.to_string()
     }
 
+    /// A Git page in the ADO web UI: `{org}/{project}/_git/{repo}` plus `path` segments and an
+    /// optional query. Project and repository may be names or GUIDs.
+    pub fn git_web_url(
+        &self,
+        project: &str,
+        repo: &str,
+        path: &[&str],
+        query: Option<(&str, &str)>,
+    ) -> String {
+        let mut url = self.config.base_url.clone();
+        if let Ok(mut seg) = url.path_segments_mut() {
+            seg.pop_if_empty()
+                .push(&self.config.organization)
+                .push(project)
+                .push("_git")
+                .push(repo)
+                .extend(path);
+        }
+        if let Some((k, v)) = query {
+            url.query_pairs_mut().append_pair(k, v);
+        }
+        url.to_string()
+    }
+
     pub(crate) fn url(&self, req: &Request<'_>) -> Url {
         let mut url = self.config.base_url.clone();
         // Only the cloud splits hosts; a custom (on-premises) base URL serves everything.
@@ -383,6 +407,19 @@ mod tests {
         assert_eq!(
             c.url(&req).as_str(),
             "https://dev.azure.com/media-press/IT%20Finance/IT%20Finance%20Team/_apis/work/boards/Stories?api-version=7.1"
+        );
+    }
+
+    #[test]
+    fn git_web_urls() {
+        let c = client();
+        assert_eq!(
+            c.git_web_url("p-guid", "r-guid", &[], Some(("version", "GBfeature/x y"))),
+            "https://dev.azure.com/media-press/p-guid/_git/r-guid?version=GBfeature%2Fx+y"
+        );
+        assert_eq!(
+            c.git_web_url("p-guid", "r-guid", &["pullrequest", "4821"], None),
+            "https://dev.azure.com/media-press/p-guid/_git/r-guid/pullrequest/4821"
         );
     }
 

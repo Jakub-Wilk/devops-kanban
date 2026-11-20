@@ -438,6 +438,11 @@ fn DialogBody() -> Element {
             p.display_name.clone()
         }
     };
+    let dev_links = d
+        .meta
+        .as_ref()
+        .map(|m| m.dev_links.clone())
+        .unwrap_or_default();
     let meta_line = d.meta.as_ref().map(|m| {
         let changed = m.changed.map(|t| {
             let by = m.changed_by.as_ref().map(who).unwrap_or_default();
@@ -933,6 +938,28 @@ fn DialogBody() -> Element {
                                     }
                                 }
                                 span { class: "chev", Icon { svg: icons::CHEVRON_DOWN } }
+                            }
+                        }
+                        if !dev_links.is_empty() {
+                            div { class: "side-sep" }
+                            div { class: "fld",
+                                div { class: "fld-top", span { class: "lbl", "Development" } }
+                                ul { class: "devlinks", aria_label: "Linked branches and pull requests",
+                                    for l in dev_links {
+                                        li { key: "{l.web_url}",
+                                            a {
+                                                class: "devlink",
+                                                href: "{l.web_url}",
+                                                target: "_blank",
+                                                rel: "noreferrer",
+                                                "data-tip": if l.pull_request { "Open pull request {l.label} in Azure DevOps" } else { "Open branch {l.label} in Azure DevOps" },
+                                                Icon { svg: if l.pull_request { icons::PULL_REQUEST } else { icons::BRANCH } }
+                                                span { class: "grow selectable", "{l.label}" }
+                                                Icon { svg: icons::EXTERNAL }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

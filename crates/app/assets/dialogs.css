@@ -45,6 +45,12 @@
 .dlg .dlg-side .in { min-height: 40px; font-size: 14px; }
 .dlg .dlg-side .hint { font-size: 12px; }
 .dlg .side-sep { height: 1px; background: var(--line); margin: 2px 0; }
+/* "Development": linked branches and pull requests, each opening in ADO */
+.dlg .devlinks { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.dlg .devlink { display: flex; align-items: center; gap: var(--s2); min-height: 32px; padding: 0 var(--s2); border-radius: var(--r-sm); color: var(--text-2); font-size: 13px; text-decoration: none; }
+.dlg .devlink:hover { background: rgba(255, 255, 255, .05); color: var(--text); }
+.dlg .devlink .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlg .devlink .ico:last-child { color: var(--faint); }
 .dlg .selectlike { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 40px; padding: 0 var(--s3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; text-align: left; }
 .dlg .selectlike:hover { border-color: #3E4757; }
 .dlg .selectlike.open { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(157, 187, 255, .2); }

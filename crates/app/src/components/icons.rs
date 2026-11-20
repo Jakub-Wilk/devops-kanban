@@ -214,6 +214,18 @@ icon!(
 icon!(CLOSE_12, "12", "2.4", "<path d=\"M6 6l12 12M18 6L6 18\"/>");
 icon!(EXTERNAL, "12", "2.2", "<path d=\"M7 17L17 7M9 7h8v8\"/>");
 icon!(
+    BRANCH,
+    "14",
+    "2",
+    "<path d=\"M6 3v12\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/>"
+);
+icon!(
+    PULL_REQUEST,
+    "14",
+    "2",
+    "<circle cx=\"18\" cy=\"18\" r=\"3\"/><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M13 6h3a2 2 0 0 1 2 2v7M6 9v12\"/>"
+);
+icon!(
     BOLD,
     "15",
     "2.4",

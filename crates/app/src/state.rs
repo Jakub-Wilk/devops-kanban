@@ -130,6 +130,18 @@ pub struct ItemMeta {
     pub created: Option<OffsetDateTime>,
     /// The item in the ADO web UI.
     pub web_url: String,
+    /// Linked branches and pull requests, pull requests first.
+    pub dev_links: Vec<DevLinkView>,
+}
+
+/// A linked branch or pull request in the edit dialog.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DevLinkView {
+    pub pull_request: bool,
+    /// Branch name, or `!<id>`.
+    pub label: String,
+    /// Its page in the ADO web UI.
+    pub web_url: String,
 }
 
 /// A save that hit someone else's edit.

@@ -34,7 +34,7 @@ of 401, so treat any non-JSON 203 as `Unauthorized`. Required PAT scope: `vso.wo
 | Card rules | `GET {p}/{t}/_apis/work/boards/{board}/cardrulesettings` | 7.1 | Card styling rules (optional) |
 | WIQL | `POST {p}/{t}/_apis/wit/wiql?timePrecision=true` | 7.1 | Query → ids |
 | Batch get | `POST {p}/_apis/wit/workitemsbatch` | 7.1 | Hydrate ≤200 ids |
-| Get one | `GET {p}/_apis/wit/workitems/{id}?$expand=relations` | 7.1 | Detail / refetch after conflict |
+| Get one | `GET {p}/_apis/wit/workitems/{id}?$expand=relations` | 7.1 | Detail / refetch after conflict. Its `ArtifactLink` relations (`vstfs:///Git/Ref/{project}%2F{repo}%2FGB{branch}`, `vstfs:///Git/PullRequestId/{project}%2F{repo}%2F{id}`) are the dialog's linked branches and PRs, opened in the web UI by GUID (`{org}/{project}/_git/{repo}?version=GB{branch}`, `…/pullrequest/{id}`). No Git API call, so no `vso.code` scope |
 | Update | `PATCH {p}/_apis/wit/workitems/{id}` | 7.1 | Move, edit (JSON Patch) |
 | Create | `POST {p}/_apis/wit/workitems/${type}` | 7.1 | New card (JSON Patch) |
 | WIT types | `GET {p}/_apis/wit/workitemtypes` | 7.1 | Type colours. Large response (includes `xmlForm`), so fetched once per load |
