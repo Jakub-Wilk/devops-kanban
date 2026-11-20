@@ -29,6 +29,8 @@ time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"
 base64 = "0.22"
 url = { version = "2", features = ["serde"] }
 ammonia = "4"
+# Text only: the image feature pulls in the `image` crate.
+arboard = { version = "3", default-features = false }
 winresource = "0.1"
 
 [workspace.lints.rust]

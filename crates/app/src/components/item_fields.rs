@@ -8,7 +8,7 @@ use time::Date;
 
 use crate::components::icons;
 use crate::components::pickers::{Calendar, long_date};
-use crate::components::widgets::{Avatar, Icon, StatePill, today};
+use crate::components::widgets::{Avatar, CopyId, Icon, StatePill, today};
 use crate::state::use_app;
 
 /// Menus with more entries than this get a filter box.
@@ -77,7 +77,7 @@ pub fn ParentPicker(
         return rsx! {
             div { class: "picked",
                 span { class: "tdot", style: "--tc: #{p.type_color}" }
-                span { class: "id", "{p.id}" }
+                CopyId { id: p.id }
                 span { class: "t", b { "{p.title}" } small { "{p.context}" } }
                 if !p.state.is_empty() {
                     StatePill { state: p.state.clone(), category: p.category, color: p.state_color.clone() }

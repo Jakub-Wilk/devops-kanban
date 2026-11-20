@@ -20,7 +20,7 @@ use kanban_core::{Card, CardId, StateCategory, Workspace};
 use crate::components::filters::{ItemFilters, ItemTab, update_view_prefs, view_prefs};
 use crate::components::icons;
 use crate::components::item_dialog::{open_edit, open_new, open_new_top_level};
-use crate::components::widgets::{Assignee, DateLabel, Icon, StatePill, TypeIcon};
+use crate::components::widgets::{Assignee, CopyId, DateLabel, Icon, StatePill, TypeIcon};
 use crate::services;
 use crate::state::{Drag, use_app};
 
@@ -354,7 +354,7 @@ fn ListRowView(
                     }
                 }
             }
-            span { class: "id", role: "cell", "{id}" }
+            span { role: "cell", CopyId { id } }
             span { class: "title-cell", role: "cell", style: "padding-left: {row.depth as usize * 24}px",
                 if row.has_children {
                     button {

@@ -1,5 +1,6 @@
 //! Small building blocks shared by the tabs: icons, state pills, work item type icons,
-//! avatars (ADO profile pictures over initials), the "assign to me" disc and dates.
+//! avatars (ADO profile pictures over initials), the "assign to me" disc, dates, and work item
+//! IDs with a copy button.
 
 use dioxus::prelude::*;
 use kanban_core::card::Person;
@@ -15,6 +16,66 @@ use crate::state::use_app;
 pub fn Icon(svg: &'static str) -> Element {
     rsx! {
         span { class: "ico", dangerous_inner_html: svg }
+    }
+}
+
+thread_local! {
+    /// Kept for the app's lifetime: on X11 the clipboard's content is served by its owner, so a
+    /// dropped `Clipboard` could take the copied text with it.
+    static CLIPBOARD: std::cell::RefCell<Option<arboard::Clipboard>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Puts `text` on the OS clipboard. `navigator.clipboard` isn't available to the webview's
+/// custom-protocol page on every platform, so this goes through the OS directly.
+pub fn copy_text(text: &str) -> bool {
+    CLIPBOARD.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        if slot.is_none() {
+            match arboard::Clipboard::new() {
+                Ok(c) => *slot = Some(c),
+                Err(e) => {
+                    tracing::warn!(error = %e, "no clipboard");
+                    return false;
+                }
+            }
+        }
+        let Some(c) = slot.as_mut() else { return false };
+        c.set_text(text)
+            .inspect_err(|e| tracing::warn!(error = %e, "couldn't copy"))
+            .is_ok()
+    })
+}
+
+/// A work item ID (`#` in front when `hash`) followed by a small button that copies the plain
+/// number. The button shows while its row, card or panel is hovered, or when focused, and turns
+/// into a tick for a moment after copying. Clicking it never opens or drags what it sits in.
+#[component]
+pub fn CopyId(id: CardId, #[props(default)] hash: bool) -> Element {
+    let mut copied = use_signal(|| false);
+    let tip = if copied() { "Copied" } else { "Copy ID" };
+    rsx! {
+        span { class: "id-copy",
+            span { class: "id selectable", if hash { "#" } "{id}" }
+            button {
+                class: if copied() { "copy-id done" } else { "copy-id" },
+                r#type: "button",
+                draggable: "false",
+                aria_label: "Copy ID {id}",
+                "data-tip": "{tip}",
+                onclick: move |e| {
+                    e.stop_propagation();
+                    if copy_text(&id.to_string()) {
+                        copied.set(true);
+                        spawn(async move {
+                            tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
+                            copied.set(false);
+                        });
+                    }
+                },
+                Icon { svg: if copied() { icons::CHECK_14 } else { icons::COPY } }
+            }
+        }
     }
 }
 

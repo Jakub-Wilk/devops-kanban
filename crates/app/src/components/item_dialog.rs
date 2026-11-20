@@ -14,7 +14,7 @@ use crate::components::item_fields::{
     DateField, DescriptionEditor, ParentOption, ParentPicker, PersonMenu, StateMenu, TagInput,
     offered_states, read_editor,
 };
-use crate::components::widgets::{Icon, short_date};
+use crate::components::widgets::{CopyId, Icon, short_date};
 use crate::services::{self, ItemDetails, SaveOutcome, toast};
 use crate::state::{AppState, Conflict, DialogState, NewInColumn, ToastKind, use_app};
 
@@ -466,20 +466,18 @@ fn DialogBody() -> Element {
         .iter()
         .find(|p| p.unique_name == form.assignee)
         .map_or_else(|| "nobody".to_owned(), who);
+    // Editing: "<type> · " and the ID (with its copy button) after it.
     let eyebrow = match editing {
-        Some(id) => (format!("{ty} · "), format!("#{id}")),
-        None => (
-            format!(
-                "New {} · {} / {}{}",
-                ty.to_lowercase(),
-                ws.project,
-                ws.team,
-                sprint
-                    .as_ref()
-                    .map(|s| format!(" · {}", s.name))
-                    .unwrap_or_default()
-            ),
-            String::new(),
+        Some(_) => format!("{ty} · "),
+        None => format!(
+            "New {} · {} / {}{}",
+            ty.to_lowercase(),
+            ws.project,
+            ws.team,
+            sprint
+                .as_ref()
+                .map(|s| format!(" · {}", s.name))
+                .unwrap_or_default()
         ),
     };
     drop(ws_guard);
@@ -639,8 +637,8 @@ fn DialogBody() -> Element {
                     div {
                         div { class: "eyebrow",
                             span { class: "tdot", style: "--tc: #{type_color}" }
-                            "{eyebrow.0}"
-                            if !eyebrow.1.is_empty() { span { class: "id", "{eyebrow.1}" } }
+                            "{eyebrow}"
+                            if let Some(id) = editing { CopyId { id, hash: true } }
                         }
                         if let Some((changed_line, created_line, url)) = meta_line {
                             div { class: "meta",

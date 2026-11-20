@@ -25,7 +25,7 @@ use crate::components::icons;
 use crate::components::item_fields::ParentPicker;
 use crate::components::pickers::day_label;
 use crate::components::time::{loggable_items, open_time_dialog, open_time_dialog_at};
-use crate::components::widgets::Icon;
+use crate::components::widgets::{CopyId, Icon};
 use crate::routes::Route;
 use crate::state::{AppState, TimeDialogState, use_app};
 use crate::time_tracking::{self, local_offset, now_local};
@@ -923,7 +923,7 @@ pub fn Timetable() -> Element {
                     for (id, secs) in per_item.iter().cloned() {
                         div { key: "{id:?}", class: "tt-it",
                             span { class: "name selectable",
-                                if let Some(x) = id { span { class: "id", "{x}" } }
+                                if let Some(x) = id { CopyId { id: x } }
                                 "{title_of(st, id)}"
                             }
                             span { class: "len", "{format_duration(secs)}" }
@@ -1002,7 +1002,7 @@ fn EntryDetails(
             div { class: "hd",
                 div { class: "selectable",
                     b {
-                        if let Some(x) = card { span { class: "id", "#{x} " } }
+                        if let Some(x) = card { CopyId { id: x, hash: true } " " }
                         "{title}"
                     }
                     small { "{when}" }

@@ -21,7 +21,7 @@ use time::PrimitiveDateTime;
 use crate::components::icons;
 use crate::components::item_fields::{ParentOption, ParentPicker};
 use crate::components::pickers::{Calendar, day_label, long_date, relative_day};
-use crate::components::widgets::{Icon, short_date};
+use crate::components::widgets::{CopyId, Icon, short_date};
 use crate::state::{AppState, TimeDialogState, use_app};
 use crate::time_tracking::{self, TIMER_REFRESH, now_local};
 
@@ -751,7 +751,7 @@ fn TimeDialogBody() -> Element {
                     div { class: "ctx", style: "--tc: #{type_color}",
                         span { class: "stripe" }
                         span { class: "t",
-                            b { span { class: "id", "#{card_id} " } "{card_title}" }
+                            b { CopyId { id: card_id, hash: true } " {card_title}" }
                             if !context.is_empty() { small { "{context}" } }
                         }
                         if let Some(tot) = total {

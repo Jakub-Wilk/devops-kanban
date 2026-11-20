@@ -179,6 +179,13 @@ main.panel { padding-top: var(--s5); padding-bottom: 48px; display: flex; flex-d
 .pill i { background: var(--sc); box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
 
 .id { font-family: var(--mono); font-weight: 500; font-size: var(--meta); color: var(--muted); }
+/* An ID and its copy button (widgets.rs `CopyId`): the button keeps its space but only shows on
+   hover of what the ID belongs to, on focus, and while it says "Copied". */
+.id-copy { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.copy-id { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--faint); opacity: 0; transition: opacity .15s, background .15s, color .15s; }
+.copy-id:hover { background: var(--chip); color: var(--text); }
+:is(.lrow, .card, .tl-row, .picked, .dlg-head, .ctx, .tt-it, .tt-pop .hd):hover .copy-id, .copy-id:focus-visible, .copy-id.done { opacity: 1; }
+.copy-id.done { color: var(--ok); }
 .date { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text-2); font-size: 13px; white-space: nowrap; }
 .date .ico { color: var(--faint); }
 .date.late { color: var(--warn); }
@@ -246,7 +253,7 @@ main.panel { padding-top: var(--s5); padding-bottom: 48px; display: flex; flex-d
 
 /* List tree (components/epic_list.rs): one column grid shared by the header and every row, so
    cells line up at any depth. Indentation happens inside the title cell. */
-.lgrid { --lcols: 18px 64px minmax(0, 1fr) 140px 150px 120px 160px 36px; overflow: clip; }
+.lgrid { --lcols: 18px 80px minmax(0, 1fr) 140px 150px 120px 160px 36px; overflow: clip; }
 .lhead, .lrow { display: grid; grid-template-columns: var(--lcols); align-items: center; column-gap: var(--s3); padding: 0 var(--s4) 0 var(--s1); }
 .lhead { position: sticky; top: 0; z-index: 5; min-height: 40px; background: var(--surface); border-bottom: 1px solid var(--line-strong); color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .hsort { display: inline-flex; align-items: center; gap: var(--s1); justify-self: start; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
@@ -281,7 +288,7 @@ main.panel { padding-top: var(--s5); padding-bottom: 48px; display: flex; flex-d
 .lrow .c-own { display: flex; justify-content: center; }
 .list-foot { padding: var(--s3) var(--s5); border-top: 1px solid var(--line); color: var(--faint); font-size: var(--meta); }
 @media (max-width: 1100px) {
-  .lgrid { --lcols: 18px 64px minmax(0, 1fr) 140px 150px 160px 36px; }
+  .lgrid { --lcols: 18px 80px minmax(0, 1fr) 140px 150px 160px 36px; }
   .lgrid .c-area { display: none; }
 }
 @media (max-width: 760px) {
@@ -638,7 +645,8 @@ main.panel.fill .board-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; -
 .tt-dl { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: -6px; text-align: center; color: var(--faint); font-size: 11px; }
 .tt-it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) 10px; align-items: center; }
 .tt-it .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-2); }
-.tt-it .name .id { margin-right: 6px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.tt-it .name .id-copy { margin-right: 6px; }
+.tt-it .name .id { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .tt-it .len, .tt-act .len { font-family: var(--mono); font-size: 12px; color: var(--text); }
 .tt-it .bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--chip); overflow: hidden; }
 .tt-it .bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }

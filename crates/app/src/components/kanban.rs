@@ -27,7 +27,7 @@ use crate::components::icons;
 use crate::components::item_dialog::{open_edit, open_new_in_column};
 use crate::components::tasks::{CardTasks, TaskItem, task_items};
 use crate::components::time::{CardTimeActions, CardTimeLog, CardTimeTotal, EntryLoader};
-use crate::components::widgets::{Assignee, DateLabel, Icon, StatePill};
+use crate::components::widgets::{Assignee, CopyId, DateLabel, Icon, StatePill};
 use crate::routes::Route;
 use crate::services;
 use crate::state::{AppState, Drag, DropSlot, NewInColumn, use_app};
@@ -940,7 +940,7 @@ fn CardView(
             },
             div { class: "top",
                 span {
-                    span { class: "id", "{id}" }
+                    CopyId { id }
                     if !task_list.is_empty() {
                         span { class: "task-sum", "data-tip": "Tasks done", Icon { svg: icons::CHECK_14 } "{tasks_done}/{task_list.len()}" }
                     }
