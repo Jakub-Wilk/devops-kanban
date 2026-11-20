@@ -1,6 +1,6 @@
 //! "Kanban" tab: the team's real board for one backlog level (columns, WIP limits, swimlanes
-//! and state mappings from ADO), with a Features/Stories switcher, a Columns menu to hide
-//! columns, epic, assignee and area filters (all saved per board, each with a checkbox that
+//! and state mappings from ADO), with a Features/Stories switcher, a search box (title or ID; `/`
+//! focuses it), a Columns menu to hide columns, epic, assignee and area filters (all saved per board, each with a checkbox that
 //! switches it off without losing the selection), and drag-and-drop
 //! between and within columns ("Move back" on the toast afterwards). Column headers show how many
 //! cards the filters hide and, when one person's cards are shown, a WIP meter of those cards;
@@ -75,8 +75,10 @@ pub fn attach_hover_tracking() {
 const COLLAPSED_TAGS: usize = 3;
 
 #[component]
-pub fn Kanban(board: String) -> Element {
+pub fn Kanban(board: String, search_focus: Signal<Option<std::rc::Rc<MountedData>>>) -> Element {
     let st = use_app();
+    // The search box (not saved, like the List's).
+    let mut query = use_signal(String::new);
     let collapsed_lanes = use_signal(HashSet::<String>::new);
     // Hooks before any early return. Effects run after the DOM is updated, so this attaches the
     // hovered-column tracking once the (possibly new) board is there, and again whenever
@@ -153,6 +155,7 @@ pub fn Kanban(board: String) -> Element {
     let visible: HashSet<CardId> = base
         .iter()
         .filter(|c| filters::matches_board(c, &applied, me.as_ref()))
+        .filter(|c| filters::matches_query(c, &query.read()))
         .map(|c| c.id)
         .collect();
     let kanban_style = st.settings.read().appearance.kanban.clone();
@@ -279,6 +282,19 @@ pub fn Kanban(board: String) -> Element {
     rsx! {
         div { class: "toolbar",
             {switcher}
+            label { class: "search kanban-search",
+                Icon { svg: icons::SEARCH }
+                input {
+                    class: "field",
+                    r#type: "text",
+                    placeholder: "Search cards",
+                    aria_label: "Search cards by title or ID",
+                    value: "{query}",
+                    oninput: move |e| query.set(e.value()),
+                    onmounted: move |e| search_focus.set(Some(e.data())),
+                }
+                kbd { "/" }
+            }
             // The label sits inside the picker, like the iteration picker's icon.
             span { class: if epic_pick.is_some() && epic_off { "select-wrap has-toggle paused" } else if epic_pick.is_some() { "select-wrap has-toggle" } else { "select-wrap" },
                 if epic_pick.is_some() {

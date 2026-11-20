@@ -1,7 +1,7 @@
 //! Filters of the board screen: the shared iteration, and each tab's own assignees (`@me`,
 //! `@unassigned` or a `unique_name`), area paths, epic statuses and work item statuses, as saved in
 //! [`TabFilters`] and [`crate::BoardPrefs`]. Also which states the kanban shows, for the status
-//! filter's options. And the List's tree: every level from the root down to tasks, with the
+//! filter's options. The search box match of the List and the kanban. And the List's tree: every level from the root down to tasks, with the
 //! ancestors of matching items kept as context.
 
 use crate::board::Board;
@@ -30,6 +30,14 @@ pub fn in_iteration(card: &Card, iteration: Option<&str>) -> bool {
 /// Is the card in one of `areas` or below it? Empty matches everything.
 pub fn matches_areas(card: &Card, areas: &[String]) -> bool {
     areas.is_empty() || areas.iter().any(|a| under(&card.area_path, a))
+}
+
+/// The search box: the title contains `query` (any case), or the ID does (a leading `#` is
+/// ignored). A blank query matches everything.
+pub fn matches_query(card: &Card, query: &str) -> bool {
+    let q = query.trim();
+    let q = q.strip_prefix('#').unwrap_or(q).to_lowercase();
+    q.is_empty() || card.title.to_lowercase().contains(&q) || card.id.to_string().contains(&q)
 }
 
 /// Kanban card passes the board's assignee and area filters.
@@ -545,6 +553,19 @@ mod tests {
         }
         let h = Hierarchy::build(&cards, &["Epic".into()], &["Task".into()]);
         (workspace(cards), h)
+    }
+
+    #[test]
+    fn search_matches_title_or_id() {
+        let mut c = card(None, "Hubert");
+        c.id = 105_750;
+        c.title = "Render Variants".into();
+        assert!(matches_query(&c, ""));
+        assert!(matches_query(&c, "  "));
+        assert!(matches_query(&c, "render var"));
+        assert!(matches_query(&c, "5750"));
+        assert!(matches_query(&c, " #105750 "));
+        assert!(!matches_query(&c, "print"));
     }
 
     #[test]

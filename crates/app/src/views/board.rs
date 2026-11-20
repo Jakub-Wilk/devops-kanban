@@ -156,7 +156,10 @@ pub fn Board(project: String, team: String, board: String) -> Element {
             onkeydown: move |e| {
                 if e.key() == Key::Character("/".into()) && st.dialog.peek().is_none() {
                     e.prevent_default();
-                    set_tab(Tab::List);
+                    // The kanban has its own search box; every other tab searches in the List.
+                    if current != Tab::Kanban {
+                        set_tab(Tab::List);
+                    }
                     if let Some(m) = search_focus.peek().clone() {
                         spawn(async move { let _ = m.set_focus(true).await; });
                     }
@@ -267,7 +270,7 @@ pub fn Board(project: String, team: String, board: String) -> Element {
                     main { key: "{current.key()}", class: if matches!(current, Tab::Kanban | Tab::Timetable) { "wrap panel fill" } else { "wrap panel" },
                         match current {
                             Tab::List => rsx! { EpicList { search_focus } },
-                            Tab::Kanban => rsx! { Kanban { board: board.clone() } },
+                            Tab::Kanban => rsx! { Kanban { board: board.clone(), search_focus } },
                             Tab::Timeline => rsx! { Timeline {} },
                             Tab::Timetable => rsx! { Timetable {} },
                         }

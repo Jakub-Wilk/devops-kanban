@@ -156,6 +156,7 @@ main.panel { padding-top: var(--s5); padding-bottom: 48px; display: flex; flex-d
 .search { position: relative; display: flex; align-items: center; flex: 1 1 260px; max-width: 360px; }
 .search .ico { position: absolute; left: 12px; color: var(--faint); }
 .search input { width: 100%; padding-left: 36px; }
+.search.kanban-search { flex-basis: 200px; max-width: 280px; }
 .search kbd { position: absolute; right: 10px; font-family: var(--mono); font-size: 11px; color: var(--faint); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; }
 
 .chip { min-height: 40px; padding: 0 var(--s4); border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--panel); font-weight: 500; display: inline-flex; align-items: center; gap: var(--s2); transition: background .15s, color .15s, border-color .15s, transform .15s var(--ease); }

@@ -70,11 +70,9 @@ pub fn EpicList(search_focus: Signal<Option<std::rc::Rc<MountedData>>>) -> Eleme
                 .map(|t| (t, false))
         }))
         .collect();
-    let q = query.read().trim().to_lowercase();
+    let q = query.read().clone();
     let view = view_prefs(st, ws);
-    let matches_text = |c: &Card| {
-        q.is_empty() || c.title.to_lowercase().contains(&q) || c.id.to_string().contains(&q)
-    };
+    let matches_text = |c: &Card| filters::matches_query(c, &q);
     let applied = view.list.applied();
     let rows = filters::list_rows(
         ws,
