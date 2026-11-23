@@ -6,7 +6,9 @@
 //! cards the filters hide and, when one person's cards are shown, a WIP meter of those cards;
 //! under them a "New" button per column opens the item dialog with that column's state. Both
 //! rows stick to the top while the board scrolls.
-//! The done column is a drop zone that closes items, with "View closed" for recent ones.
+//! Dropping on the done column closes an item. A toggle in its header switches it between a drop
+//! zone and a compact list (ID and title) of its items, most recently closed first (saved per
+//! board); list rows open the item and can be dragged out to reopen it.
 //! Cards show the timer and add-time actions in their header, the description's first line, the
 //! first few tags and the time total; a chevron opens the full description and all tags, their
 //! tasks and the user's 7pace entries (fetched in bulk for all shown cards). Two optional
@@ -160,6 +162,7 @@ pub fn Kanban(board: String, search_focus: Signal<Option<std::rc::Rc<MountedData
         .collect();
     let kanban_style = st.settings.read().appearance.kanban.clone();
     let (hover_widen, hover_open) = (kanban_style.hover_widen, kanban_style.hover_open);
+    let closed_list = prefs.closed_list;
     let pinned: HashSet<CardId> = if hover_open {
         prefs.pinned.iter().copied().collect()
     } else {
@@ -425,6 +428,25 @@ pub fn Kanban(board: String, search_focus: Signal<Option<std::rc::Rc<MountedData
                                     "{h.shown}/{h.limit} WIP"
                                 }
                             }
+                            if neutral {
+                                div { class: "seg xs closed-mode", role: "group", aria_label: "Done column shows",
+                                    for (list, icon, tip) in [(false, icons::CHECK, "Drop zone"), (true, icons::LIST, "List, most recently closed first")] {
+                                        button {
+                                            key: "{list}",
+                                            class: if closed_list == list { "on" } else { "" },
+                                            r#type: "button",
+                                            aria_pressed: "{closed_list == list}",
+                                            aria_label: "{tip}",
+                                            "data-tip": "{tip}",
+                                            onclick: {
+                                                let (project, team, board) = (project.clone(), team.clone(), board.clone());
+                                                move |_| save_board_prefs(st, &project, &team, &board, |p| p.closed_list = list)
+                                            },
+                                            Icon { svg: icon }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     // Second header row: a "New" button per column.
@@ -468,6 +490,7 @@ pub fn Kanban(board: String, search_focus: Signal<Option<std::rc::Rc<MountedData
                         grid_style: grid_style.clone(),
                         pinned: pinned.clone(),
                         hover_open,
+                        closed_list,
                         collapsed: collapsed_lanes,
                         wip_on,
                         col_shown: col_shown.clone(),
@@ -535,6 +558,8 @@ fn Lane(
     /// "Open cards on hover": pinned cards go first in their column.
     pinned: HashSet<CardId>,
     hover_open: bool,
+    /// The done column lists its items instead of being a drop zone.
+    closed_list: bool,
     collapsed: Signal<HashSet<String>>,
     /// The WIP meter applies (one person's cards are shown).
     wip_on: bool,
@@ -624,6 +649,7 @@ fn Lane(
                         wip_on,
                         pinned: pinned.clone(),
                         hover_open,
+                        closed_list,
                     }
                 }
             }
@@ -647,9 +673,9 @@ fn ColumnCell(
     shown_in_column: usize,
     pinned: HashSet<CardId>,
     hover_open: bool,
+    closed_list: bool,
 ) -> Element {
     let mut st = use_app();
-    let mut show_closed = use_signal(|| false);
     // Memos, so a moving drop slot re-renders only the column it leaves and the one it enters
     // (reading the signals directly re-rendered every column of every lane on each change).
     let dragging = use_memo(move || match *st.drag.read() {
@@ -676,7 +702,6 @@ fn ColumnCell(
         && column.item_limit > 0
         && shown_in_column + 1 > column.item_limit as usize;
     let limit = column.item_limit;
-    let closed_cards: Vec<(CardId, Card)> = cards.iter().map(|c| (c.id, c.clone())).collect();
     let class = format!(
         "col{}{}",
         if here { " over" } else { "" },
@@ -690,8 +715,16 @@ fn ColumnCell(
     let lane_for_tail = lane_id.clone();
     let board_for_drop = board_name.clone();
     let empty = cards.iter().all(|c| Some(c.id) == dragging);
-    // The done (Outgoing) column doesn't list its items: dropping on it closes one.
+    // The done (Outgoing) column doesn't show cards: dropping on it closes one. It is a drop
+    // zone, or a compact list of its items, most recently closed first.
     let closing = column.kind == kanban_core::ColumnKind::Outgoing;
+    let closed_rows: Vec<Card> = if closing && closed_list {
+        let mut rows = cards.clone();
+        rows.sort_by_key(|c| std::cmp::Reverse(c.closed_at()));
+        rows
+    } else {
+        Vec::new()
+    };
     let zone_class = if here && incoming {
         "close-zone over"
     } else {
@@ -718,36 +751,24 @@ fn ColumnCell(
                 e.prevent_default();
                 finish_drop(st, &board_for_drop, &col_for_drop, lane_for_drop.clone());
             },
-            if closing {
+            if closing && closed_list {
+                if here && incoming {
+                    p { class: "close-hint", Icon { svg: icons::CHECK } "Release to close" }
+                }
+                if closed_rows.is_empty() {
+                    p { class: "empty", "Nothing closed in the last {window} days" }
+                }
+                ul { class: "closed-list",
+                    for c in closed_rows {
+                        ClosedRow { key: "{c.id}", card: c }
+                    }
+                }
+            } else if closing {
                 div { class: "{zone_class}",
                     div { class: "close-zone-inner",
                         Icon { svg: icons::CHECK }
                         strong { if here && incoming { "Release to close" } else { "Drop here to close" } }
                         span { "data-tip": "Closed items stay listed on the List and Timeline", "{total} closed in the last {window} days" }
-                        if !closed_cards.is_empty() {
-                            button {
-                                class: "link sm",
-                                r#type: "button",
-                                aria_expanded: "{show_closed()}",
-                                onclick: move |_| show_closed.toggle(),
-                                if show_closed() { "Hide closed" } else { "View closed" }
-                            }
-                        }
-                        if show_closed() {
-                            ul { class: "closed-list",
-                                for (cid, c) in closed_cards.clone() {
-                                    li { key: "{cid}",
-                                        button {
-                                            class: "task-title",
-                                            r#type: "button",
-                                            onclick: move |_| open_edit(st, &c, false),
-                                            span { class: "id", "{cid}" }
-                                            " {c.title}"
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -789,6 +810,37 @@ fn ColumnCell(
                         if *st.drop_slot.peek() != s { st.drop_slot.set(s); }
                     },
                 }
+            }
+        }
+    }
+}
+
+/// A done-column list row: ID and title. Opens the item; dragging it out reopens it.
+#[component]
+fn ClosedRow(card: Card) -> Element {
+    let mut st = use_app();
+    let id = card.id;
+    let dragged = matches!(*st.drag.read(), Some(Drag::Card(d)) if d == id);
+    rsx! {
+        li {
+            class: if dragged { "dragging" } else { "" },
+            draggable: "true",
+            ondragstart: move |e| {
+                let _ = e.data_transfer().set_data("text/plain", &id.to_string());
+                e.data_transfer().set_effect_allowed("move");
+                st.drag.set(Some(Drag::Card(id)));
+            },
+            ondragend: move |_| {
+                st.drag.set(None);
+                st.drop_slot.set(None);
+            },
+            button {
+                r#type: "button",
+                draggable: "false",
+                "data-tip": "{card.title}",
+                onclick: move |_| open_edit(st, &card, false),
+                span { class: "id", "{id}" }
+                span { class: "title", "{card.title}" }
             }
         }
     }

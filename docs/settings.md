@@ -79,6 +79,7 @@ them on the kanban. Delete a table to reset that board.
 |------------------|----------|---------|---------|
 | `hidden_columns` | string[] | `[]`    | Column names hidden on that board (from the *Columns* menu) |
 | `pinned`         | int[]    | `[]`    | Cards pinned open at the top of their column (with `appearance.kanban.hover_open`) |
+| `closed_list`    | bool     | `false` | The done column lists its items, most recently closed first, instead of only being a drop zone (the toggle in its header) |
 | `epic_off`, `assignees_off`, `areas_off` | bool | `false` | That filter is switched off (its checkbox): the selection is kept but not applied |
 | `epic`           | int?     | none    | Epic the kanban is filtered to (from the *Epic* picker) |
 | `assignees`      | string[] | `[]`    | Kanban *Assigned to* filter: `@me`, `@unassigned` or a `uniqueName` |

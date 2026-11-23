@@ -171,6 +171,8 @@ pub struct BoardPrefs {
     pub areas: Vec<String>,
     /// Cards pinned open at the top of their column (`appearance.kanban.hover_open`).
     pub pinned: Vec<u32>,
+    /// The done column lists its items (most recently closed first) instead of being a drop zone.
+    pub closed_list: bool,
     /// Filters switched off: kept, but not applied (see [`BoardPrefs::applied`]).
     pub epic_off: bool,
     pub assignees_off: bool,

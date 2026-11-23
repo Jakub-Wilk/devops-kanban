@@ -29,6 +29,7 @@ pub mod fields {
     pub const AREA_PATH: &str = "System.AreaPath";
     pub const ITERATION_PATH: &str = "System.IterationPath";
     pub const CHANGED_DATE: &str = "System.ChangedDate";
+    pub const CLOSED_DATE: &str = "Microsoft.VSTS.Common.ClosedDate";
     pub const TARGET_DATE: &str = "Microsoft.VSTS.Scheduling.TargetDate";
     pub const COMPLETED_WORK: &str = "Microsoft.VSTS.Scheduling.CompletedWork";
     /// HTML; fetched with the cards (their first line and expanded details show it).
@@ -103,6 +104,10 @@ pub struct Card {
     #[serde(default)]
     pub description: String,
     pub changed_date: Option<OffsetDateTime>,
+    /// When the item entered a Completed state; ADO clears it on reopening. `None` in caches
+    /// written before it was fetched.
+    #[serde(default)]
+    pub closed_date: Option<OffsetDateTime>,
     /// Remaining card-setting fields, raw.
     pub extra: BTreeMap<String, Value>,
 }
@@ -127,6 +132,7 @@ impl Card {
             fields::AREA_PATH,
             fields::ITERATION_PATH,
             fields::CHANGED_DATE,
+            fields::CLOSED_DATE,
             fields::TARGET_DATE,
             fields::COMPLETED_WORK,
             fields::DESCRIPTION,
@@ -170,12 +176,20 @@ impl Card {
             description: str_of(fields::DESCRIPTION).unwrap_or_default(),
             changed_date: str_of(fields::CHANGED_DATE)
                 .and_then(|s| OffsetDateTime::parse(&s, &Rfc3339).ok()),
+            closed_date: str_of(fields::CLOSED_DATE)
+                .and_then(|s| OffsetDateTime::parse(&s, &Rfc3339).ok()),
             extra: f
                 .iter()
                 .filter(|(k, _)| !KNOWN.contains(&k.as_str()) && k.as_str() != order_field)
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect(),
         }
+    }
+
+    /// When the item was closed, for "most recently closed first": the Closed Date, else the
+    /// last change (a close is usually the last change).
+    pub fn closed_at(&self) -> Option<OffsetDateTime> {
+        self.closed_date.or(self.changed_date)
     }
 
     /// Last segment of the area path (`IT Finance\Penny` → `Penny`).
@@ -225,6 +239,7 @@ pub fn fields_to_fetch(order_field: &str, card_fields: &[String]) -> Vec<String>
         fields::AREA_PATH,
         fields::ITERATION_PATH,
         fields::CHANGED_DATE,
+        fields::CLOSED_DATE,
         fields::TARGET_DATE,
         fields::COMPLETED_WORK,
         fields::DESCRIPTION,
@@ -264,6 +279,18 @@ mod tests {
         assert_eq!(p("Grace Brewster Hopper").initials(), "GH");
         assert_eq!(p("plato").initials(), "P");
         assert_eq!(p("Łukasz Ąbc").initials(), "ŁĄ");
+    }
+
+    #[test]
+    fn closed_at_prefers_closed_date() {
+        let t = |s| Some(OffsetDateTime::parse(s, &Rfc3339).unwrap());
+        let mut c = Card {
+            changed_date: t("2026-11-20T10:00:00Z"),
+            ..Card::default()
+        };
+        assert_eq!(c.closed_at(), t("2026-11-20T10:00:00Z"));
+        c.closed_date = t("2026-11-18T09:00:00Z");
+        assert_eq!(c.closed_at(), t("2026-11-18T09:00:00Z"));
     }
 
     #[test]
