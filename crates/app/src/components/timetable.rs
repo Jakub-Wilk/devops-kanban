@@ -1142,7 +1142,7 @@ fn QuickLog(
                 noun: "work items",
                 label: "Work item",
                 recent_label: "Logged this week",
-                foot: "Done items are hidden".to_owned(),
+                foot: "Includes items closed recently".to_owned(),
                 autofocus: card().is_none(),
                 onpick: move |id| card.set(id),
             }

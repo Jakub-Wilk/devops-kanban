@@ -158,7 +158,8 @@ pub fn open_time_dialog_at(
 }
 
 /// Items to log time on, for the dialog's and the Timetable's picker: the ones logged on this
-/// week and the tracked one first ("recent"), then every open card of the workspace.
+/// week and the tracked one first ("recent"), then every card of the workspace whatever its
+/// state (time is often logged on closed items; the workspace holds those changed recently).
 pub fn loggable_items(st: AppState) -> Vec<ParentOption> {
     let ws = st.workspace.read();
     let t = st.time.read();
@@ -200,17 +201,7 @@ pub fn loggable_items(st: AppState) -> Vec<ParentOption> {
         }
     }
     if let Some(w) = ws.as_ref() {
-        let mut cards: Vec<_> = w
-            .cards
-            .values()
-            .filter(|c| {
-                !matches!(
-                    w.category(c),
-                    kanban_core::StateCategory::Completed | kanban_core::StateCategory::Removed
-                )
-            })
-            .map(|c| c.id)
-            .collect();
+        let mut cards: Vec<_> = w.cards.keys().copied().collect();
         cards.sort_unstable_by(|a, b| b.cmp(a));
         for id in cards {
             if seen.insert(id)
@@ -771,7 +762,7 @@ fn TimeDialogBody() -> Element {
                                 noun: "work items",
                                 label: "Work item",
                                 recent_label: "Logged this week",
-                                foot: "Done items are hidden".to_owned(),
+                                foot: "Includes items closed recently".to_owned(),
                                 autofocus: !has_card,
                                 onpick: move |id: Option<CardId>| set(&move |f| f.card = id.unwrap_or(0)),
                             }
