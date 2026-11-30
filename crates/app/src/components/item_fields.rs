@@ -284,7 +284,10 @@ pub fn TagInput(
         let mut add = add.clone();
         move || {
             let typed = q.peek().trim().to_owned();
-            match *active.peek() {
+            // Copy out first: a guard held across the match would still be borrowed when `add`
+            // writes `active`.
+            let highlighted = *active.peek();
+            match highlighted {
                 Some(i) if i < sugs.len() => add(sugs[i].0.clone()),
                 _ if !typed.is_empty() => {
                     let spelled = known
