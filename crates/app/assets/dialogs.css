@@ -262,3 +262,9 @@
   .dlg .opt { grid-template-columns: 10px minmax(0, 1fr) auto; }
   .dlg .opt .id { display: none; }
 }
+
+/* Time on no work item: the note in place of the item picker (time dialog), and the switch under
+   the picker in the Timetable's quick-log popover */
+.dlg .unlinked { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3); border: 1px dashed var(--line-strong); border-radius: var(--r-md); color: var(--text-2); font-size: 13px; line-height: 1.4; }
+.dlg .unlinked svg { flex: none; margin-top: 1px; color: var(--faint); }
+.tt-pop .ghostbtn.nowi { align-self: flex-start; margin: calc(-1 * var(--s2)) 0 0 calc(-1 * var(--s3)); font-weight: 500; }

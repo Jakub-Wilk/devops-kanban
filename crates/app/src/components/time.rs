@@ -84,7 +84,8 @@ pub fn EntryLoader(ids: Vec<kanban_core::CardId>) -> Element {
     rsx! {}
 }
 
-/// Opens the dialog to add time to `card` (empty), or to edit `entry`.
+/// Opens the dialog to add time to `card` (empty), or to edit `entry`. An entry on no work item
+/// can be given one (7pace can't take one off through an edit, so the other way isn't offered).
 pub fn open_time_dialog(mut st: AppState, card: CardId, entry: Option<&TimeEntry>) {
     let default_activity = st.time.peek().default_activity.clone().unwrap_or_default();
     let state = match entry {
@@ -92,7 +93,8 @@ pub fn open_time_dialog(mut st: AppState, card: CardId, entry: Option<&TimeEntry
             let minutes = (e.seconds + 30) / 60;
             TimeDialogState {
                 card,
-                pick_item: false,
+                pick_item: e.work_item.is_none(),
+                no_item: e.work_item.is_none(),
                 editing: Some(e.id.clone()),
                 can_delete: e.can_delete,
                 from_timer: false,
@@ -113,6 +115,7 @@ pub fn open_time_dialog(mut st: AppState, card: CardId, entry: Option<&TimeEntry
         None => TimeDialogState {
             card,
             pick_item: false,
+            no_item: false,
             editing: None,
             can_delete: false,
             from_timer: false,
@@ -143,6 +146,7 @@ pub fn open_time_dialog_at(
     st.time_dialog.set(Some(TimeDialogState {
         card: card.unwrap_or(0),
         pick_item: true,
+        no_item: false,
         editing: None,
         can_delete: false,
         from_timer: false,
@@ -225,6 +229,7 @@ pub fn open_stop_dialog(mut st: AppState) {
     st.time_dialog.set(Some(TimeDialogState {
         card: timer.work_item,
         pick_item: false,
+        no_item: false,
         editing: None,
         can_delete: false,
         from_timer: true,
@@ -482,7 +487,11 @@ fn TimeDialogBody() -> Element {
     };
     let initial = use_hook(|| form.clone());
     let card_id = form.card;
-    let has_card = card_id != 0;
+    let has_card = card_id != 0 && !form.no_item;
+    let no_item = form.no_item;
+    let has_comment = !form.comment.trim().is_empty();
+    // Time on no work item needs the comment to say what it was.
+    let has_target = if no_item { has_comment } else { has_card };
     // "Your time on this item" needs the card's entries, which the kanban may not have loaded.
     use_effect(use_reactive!(|card_id| {
         if card_id != 0 {
@@ -668,8 +677,12 @@ fn TimeDialogBody() -> Element {
         let Some(f) = st.time_dialog.peek().clone() else {
             return;
         };
-        if *saving.peek() || f.card == 0 || f.minutes <= 0 || parse_hmm(&f.duration_text).is_none()
-        {
+        let target = if f.no_item {
+            !f.comment.trim().is_empty()
+        } else {
+            f.card != 0
+        };
+        if *saving.peek() || !target || f.minutes <= 0 || parse_hmm(&f.duration_text).is_none() {
             return;
         }
         saving.set(true);
@@ -702,7 +715,8 @@ fn TimeDialogBody() -> Element {
         };
         saving.set(true);
         spawn(async move {
-            let result = time_tracking::delete_entry(st, f.card, id).await;
+            let card = (f.card != 0 && !f.no_item).then_some(f.card);
+            let result = time_tracking::delete_entry(st, card, id).await;
             saving.set(false);
             match result {
                 Ok(()) => st.time_dialog.set(None),
@@ -755,16 +769,32 @@ fn TimeDialogBody() -> Element {
                     // In the padded body like the other fields (the item strip sits above it).
                     if form.pick_item {
                         div { class: "fld pick-item",
-                            span { class: "lbl", "Work item" }
-                            ParentPicker {
-                                options: loggable_items(st),
-                                value: has_card.then_some(card_id),
-                                noun: "work items",
-                                label: "Work item",
-                                recent_label: "Logged this week",
-                                foot: "Includes items closed recently".to_owned(),
-                                autofocus: !has_card,
-                                onpick: move |id: Option<CardId>| set(&move |f| f.card = id.unwrap_or(0)),
+                            div { class: "fld-top",
+                                span { class: "lbl", "Work item" }
+                                button {
+                                    class: "ghostbtn",
+                                    r#type: "button",
+                                    aria_pressed: "{form.no_item}",
+                                    onclick: move |_| set(&|f| f.no_item = !f.no_item),
+                                    if form.no_item { "Pick a work item" } else { "No work item" }
+                                }
+                            }
+                            if form.no_item {
+                                div { class: "unlinked",
+                                    Icon { svg: icons::INFO }
+                                    span { "Time not tied to a work item, like meetings or support. Say what it was in the comment." }
+                                }
+                            } else {
+                                ParentPicker {
+                                    options: loggable_items(st),
+                                    value: has_card.then_some(card_id),
+                                    noun: "work items",
+                                    label: "Work item",
+                                    recent_label: "Logged this week",
+                                    foot: "Includes items closed recently".to_owned(),
+                                    autofocus: !has_card,
+                                    onpick: move |id: Option<CardId>| set(&move |f| f.card = id.unwrap_or(0)),
+                                }
                             }
                         }
                     }
@@ -786,7 +816,7 @@ fn TimeDialogBody() -> Element {
                                     value: "{form.duration_text}",
                                     onmounted: move |e| async move {
                                         // The item picker takes the focus while no item is picked.
-                                        if has_card {
+                                        if has_card || no_item {
                                             let _ = e.set_focus(true).await;
                                         }
                                     },
@@ -1007,13 +1037,14 @@ fn TimeDialogBody() -> Element {
                     div { class: "fld",
                         div { class: "fld-top",
                             label { class: "lbl", r#for: "time-comment", "Comment" }
-                            span { class: "req", "Optional" }
+                            span { class: "req", if form.no_item { "Required" } else { "Optional" } }
                         }
                         textarea {
                             id: "time-comment",
                             class: "in",
                             rows: "2",
-                            placeholder: "What did you work on?",
+                            required: form.no_item,
+                            placeholder: if form.no_item { "What was it? E.g. Team meeting, support call" } else { "What did you work on?" },
                             value: "{form.comment}",
                             oninput: move |e| {
                                 let v = e.value();
@@ -1113,7 +1144,7 @@ fn TimeDialogBody() -> Element {
                     button {
                         class: "btn primary",
                         r#type: "button",
-                        disabled: saving() || !has_time || !has_card || (form.from_timer && st.time.read().busy),
+                        disabled: saving() || !has_time || !has_target || (form.from_timer && st.time.read().busy),
                         onclick: move |_| save_click(),
                         if saving() { span { class: "spinner" } }
                         if form.from_timer { "Stop and log" } else if editing { "Save" } else { "Add time" }

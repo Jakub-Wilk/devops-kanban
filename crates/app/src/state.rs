@@ -202,10 +202,12 @@ pub struct ItemRef {
 /// The add/edit time dialog.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimeDialogState {
-    /// `0` while `pick_item` hasn't picked one yet.
+    /// `0` while `pick_item` hasn't picked one yet, and with `no_item`.
     pub card: CardId,
     /// The dialog asks which item to log on (opened from the Timetable without one).
     pub pick_item: bool,
+    /// Time on no work item (meetings, support, …): 7pace then needs the comment to say what.
+    pub no_item: bool,
     /// Worklog uuid when editing.
     pub editing: Option<String>,
     pub can_delete: bool,

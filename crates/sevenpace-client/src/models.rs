@@ -256,6 +256,22 @@ mod tests {
         );
     }
 
+    /// Time on no work item (meetings, support): only the comment says what it was for.
+    #[test]
+    fn write_without_work_item() {
+        let body = serde_json::to_value(WorkLogWrite {
+            time_stamp: "2026-11-04T09:00:00".into(),
+            length: 1800,
+            comment: Some("Team meeting".into()),
+            ..WorkLogWrite::default()
+        })
+        .unwrap();
+        assert_eq!(
+            body,
+            serde_json::json!({"timeStamp":"2026-11-04T09:00:00","length":1800,"comment":"Team meeting"})
+        );
+    }
+
     #[test]
     fn tracking_state() {
         let running: TrackingStateDto = serde_json::from_str(

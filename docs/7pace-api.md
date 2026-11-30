@@ -193,6 +193,11 @@ The kanban, the top-bar timer chip and the Timetable tab (`crates/app/src/time_t
   the app asks for a day more on each side (`Mon-1 00:00` to `Mon+8 00:00`, naive local) and keeps
   the entries whose local time touches the week. Titles of items outside the workspace come from
   ADO (`workitemsbatch` at organization scope), not from 7pace.
+- **Time on no work item** (meetings, support): the Timetable's quick-log popover and the time
+  dialog opened from the Timetable can log without an item. The `POST` then has no `workItemId`
+  and a required `comment`, which the Timetable shows as the entry's title. Such an entry can be
+  given an item later by editing it. Taking an item off an entry isn't offered: `PATCH` keeps
+  omitted fields, so it can't clear `workItemId`.
 - **Timetable drags:** a move or resize is one `PATCH rest/workLogs/{id}` with only `timeStamp`,
   `length` and `workItemId` (comment and activity are left out, so they stay). The new time is
   shown at once and put back if 7pace refuses. Drags never create an overlap
@@ -217,6 +222,8 @@ JSON in those shapes. Test these with a real token:
 - The status code and error when writing into a submitted or approved week (probably 409 or 403).
 - The minimum duration and any rounding on writes.
 - The exact role needed to log time for another user via `userId`.
+- Whether a worklog without `workItemId` (comment only, per the spec) is accepted for every user,
+  or needs a 7pace setting that allows time without a work item.
 - CORS (irrelevant for the desktop app).
 - `trackingState` values other than `0` (tracking) and `1` (not tracking), and the numeric `responseState` values (see Live
   timer).

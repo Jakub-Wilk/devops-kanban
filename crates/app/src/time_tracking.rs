@@ -397,10 +397,7 @@ pub fn reschedule(mut st: AppState, entry: TimeEntry, start: PrimitiveDateTime, 
             activity_type_id: None,
         };
         match client.update_worklog(&entry.id, &body).await {
-            Ok(_) => match entry.work_item {
-                Some(card) => after_write(st, card),
-                None => reload_week(st),
-            },
+            Ok(_) => after_write(st, entry.work_item),
             Err(e) => {
                 set(&entry);
                 report(st, &e, "Couldn't change the entry");
@@ -506,9 +503,16 @@ pub async fn save_entry(st: AppState, form: TimeDialogState) -> Result<(), Strin
             toast(
                 st,
                 ToastKind::Info,
-                format!("{what}: {} on #{}.", format_duration(seconds), form.card),
+                format!(
+                    "{what}: {} {}.",
+                    format_duration(seconds),
+                    match body.work_item_id {
+                        Some(id) => format!("on #{id}"),
+                        None => "without a work item".to_owned(),
+                    }
+                ),
             );
-            after_write(st, form.card);
+            after_write(st, body.work_item_id);
             Ok(())
         }
         Err(e) => Err(describe(&e)),
@@ -611,7 +615,12 @@ pub async fn stop_and_log(mut st: AppState, form: TimeDialogState) -> Result<(),
 
 /// The worklog body for the dialog's values.
 fn write_of(form: &TimeDialogState) -> Result<WorkLogWrite, String> {
-    if form.card == 0 {
+    let comment = Some(form.comment.trim().to_owned()).filter(|c| !c.is_empty());
+    if form.no_item {
+        if comment.is_none() {
+            return Err("Say what the time was for in the comment.".into());
+        }
+    } else if form.card == 0 {
         return Err("Pick the work item to log the time on.".into());
     }
     if form.minutes <= 0 {
@@ -622,13 +631,14 @@ fn write_of(form: &TimeDialogState) -> Result<WorkLogWrite, String> {
     Ok(WorkLogWrite {
         time_stamp: wire_timestamp(start),
         length: seconds,
-        work_item_id: Some(form.card),
-        comment: Some(form.comment.trim().to_owned()).filter(|c| !c.is_empty()),
+        work_item_id: (!form.no_item).then_some(form.card),
+        comment,
         activity_type_id: Some(form.activity.clone()).filter(|a| !a.is_empty()),
     })
 }
 
-pub async fn delete_entry(st: AppState, card: CardId, id: String) -> Result<(), String> {
+/// Deletes the worklog `id`, logged on `card` (`None`: on no work item).
+pub async fn delete_entry(st: AppState, card: Option<CardId>, id: String) -> Result<(), String> {
     let client = st
         .sevenpace
         .peek()
@@ -650,12 +660,14 @@ fn start_of(form: &TimeDialogState, seconds: i64) -> Result<PrimitiveDateTime, S
     Ok(PrimitiveDateTime::new(form.date, start))
 }
 
-/// Reloads the card's entries and the Timetable's week now, and the card's ADO total once 7pace
-/// has synced it.
-fn after_write(st: AppState, card: CardId) {
-    load_entries(st, vec![card], true);
+/// Reloads the Timetable's week now and, for time on a work item, the card's entries now and its
+/// ADO total once 7pace has synced it.
+fn after_write(st: AppState, card: impl Into<Option<CardId>>) {
     reload_week(st);
-    services::reload_card_later(st, card, TOTAL_SYNC_DELAY);
+    if let Some(card) = card.into() {
+        load_entries(st, vec![card], true);
+        services::reload_card_later(st, card, TOTAL_SYNC_DELAY);
+    }
 }
 
 /// `trackSettings` can refuse a start without an HTTP error.

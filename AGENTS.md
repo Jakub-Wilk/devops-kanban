@@ -13,7 +13,8 @@ tracking is on the kanban only (timer and add time in the card header, the user'
 card's expandable details, fetched in bulk for the shown cards) plus a compact running-timer chip in
 the top bar; Stop opens the time dialog and applies it to the worklog 7pace creates. The
 *Timetable* tab (shown while time tracking is on) is the user's week in 7pace as a schedule: click
-an entry for its details, drag to log, move or resize. Drags never create overlaps; existing ones
+an entry for its details, drag to log (on a work item, or on none with a comment, for meetings
+and the like), move or resize. Drags never create overlaps; existing ones
 are shown in red. The app side is `crates/app/src/time_tracking.rs`, `components/time.rs` and
 `components/timetable.rs`; the week's rules are `kanban-core::timetable`.
 

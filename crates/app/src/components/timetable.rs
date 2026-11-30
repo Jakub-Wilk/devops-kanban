@@ -3,8 +3,9 @@
 //! work item and activity beside it.
 //!
 //! Click an entry for its details (edit in the time dialog, start the timer, delete). Drag across
-//! empty space to log time (a small popover asks for the item and activity), drag an entry to move
-//! it (to another day too), drag its top or bottom edge to resize it. Drags snap to 15 minutes and
+//! empty space to log time (a small popover asks for the item and activity, or for a comment on
+//! time that isn't on a work item, like meetings), drag an entry to move it (to another day too),
+//! drag its top or bottom edge to resize it. Drags snap to 15 minutes and
 //! stop at neighbouring entries (`kanban_core::timetable`), so they never create an overlap.
 //! Entries that already overlap (logged elsewhere) sit side by side and the shared span is red,
 //! for the user to fix by hand. Every time is local and 24-hour.
@@ -164,6 +165,14 @@ fn hm(t: PrimitiveDateTime) -> String {
 fn activity_color(a: Option<&Activity>) -> String {
     a.and_then(|a| a.color.clone())
         .map_or_else(|| "var(--accent)".to_owned(), |c| format!("#{c}"))
+}
+
+/// What an entry was for: its item's title, or its comment when it's on no work item.
+fn label_of(st: AppState, e: &TimeEntry) -> String {
+    match (e.work_item, &e.comment) {
+        (None, Some(c)) => c.clone(),
+        _ => title_of(st, e.work_item),
+    }
 }
 
 /// The item's title: the workspace's card, or what ADO said for items elsewhere.
@@ -467,9 +476,7 @@ pub fn Timetable() -> Element {
         confirm_delete.set(false);
         selected.set(None);
         spawn(async move {
-            if let Err(e) =
-                time_tracking::delete_entry(st, entry.work_item.unwrap_or(0), entry.id).await
-            {
+            if let Err(e) = time_tracking::delete_entry(st, entry.work_item, entry.id).await {
                 crate::services::toast(
                     st,
                     crate::state::ToastKind::Error,
@@ -706,7 +713,9 @@ pub fn Timetable() -> Element {
                                                 hm(start_t),
                                                 if e.seconds >= 3600 && !clash { format!(" · {}", format_duration(e.seconds)) } else { String::new() },
                                             );
-                                            let title = title_of(st, e.work_item);
+                                            let title = label_of(st, &e);
+                                            // An item-less entry's comment is its title already.
+                                            let note = e.comment.clone().filter(|_| e.work_item.is_some());
                                             let id_label = e.work_item.map(|x| format!("#{x}")).unwrap_or_default();
                                             let aria = format!(
                                                 "{id_label} {title}, {} {}–{}{}{}",
@@ -782,7 +791,7 @@ pub fn Timetable() -> Element {
                                                     if clash {
                                                         span { class: "warn", Icon { svg: icons::ALERT_12 } "Overlaps" }
                                                     }
-                                                    if let Some(c) = e.comment.clone() { span { class: "nt", "{c}" } }
+                                                    if let Some(c) = note { span { class: "nt", "{c}" } }
                                                     if can_edit {
                                                         span {
                                                             class: "rz b",
@@ -966,7 +975,7 @@ fn EntryDetails(
     ondelete: EventHandler<()>,
 ) -> Element {
     let st = use_app();
-    let title = title_of(st, entry.work_item);
+    let title = label_of(st, &entry);
     let end = timetable::end_of(&entry);
     let when = format!(
         "{} · {}–{} · {}",
@@ -979,10 +988,13 @@ fn EntryDetails(
         .iter()
         .map(|o| {
             let other = if o.a == entry.id { &o.b } else { &o.a };
-            let item = others
-                .get(other)
-                .and_then(|e| e.work_item)
-                .map_or_else(|| "another entry".to_owned(), |x| format!("#{x}"));
+            let item = others.get(other).map_or_else(
+                || "another entry".to_owned(),
+                |e| {
+                    e.work_item
+                        .map_or_else(|| format!("“{}”", label_of(st, e)), |x| format!("#{x}"))
+                },
+            );
             format!(
                 "Overlaps {item} from {} to {}. Shorten or move one of them.",
                 hm(o.from),
@@ -1017,7 +1029,10 @@ fn EntryDetails(
                     span { "Activity" }
                     span { span { class: "dot", style: "--c: {activity_color(Some(&a))}" } "{a.name}" }
                 }
-                if let Some(c) = entry.comment.clone() {
+                if card.is_none() {
+                    span { "Work item" }
+                    span { "None" }
+                } else if let Some(c) = entry.comment.clone() {
                     span { "Comment" }
                     span { "{c}" }
                 }
@@ -1027,12 +1042,12 @@ fn EntryDetails(
                 }
             }
             div { class: "acts",
-                if entry.can_edit && let Some(id) = card {
+                if entry.can_edit {
                     button {
                         class: "ghost",
                         r#type: "button",
                         onclick: move |_| {
-                            open_time_dialog(st, id, Some(&edit_entry));
+                            open_time_dialog(st, card.unwrap_or(0), Some(&edit_entry));
                             onclose.call(());
                         },
                         "Edit"
@@ -1062,7 +1077,8 @@ fn EntryDetails(
     }
 }
 
-/// After a drag across empty space: which item and activity to log `secs` from `start` on.
+/// After a drag across empty space: which item and activity to log `secs` from `start` on, or
+/// what the time was for when it's on no work item.
 #[component]
 fn QuickLog(
     start: PrimitiveDateTime,
@@ -1071,9 +1087,11 @@ fn QuickLog(
     flip: bool,
     onclose: EventHandler<()>,
 ) -> Element {
-    let st = use_app();
+    let mut st = use_app();
     let recent_card = st.time.peek().week.entries.last().and_then(|e| e.work_item);
     let mut card = use_signal(move || recent_card);
+    let mut no_item = use_signal(|| false);
+    let mut comment = use_signal(String::new);
     let default_activity = st.time.peek().default_activity.clone().unwrap_or_default();
     let mut activity = use_signal(move || default_activity);
     let mut saving = use_signal(|| false);
@@ -1087,16 +1105,34 @@ fn QuickLog(
     drop(t);
     let end = start + time::Duration::seconds(secs);
     let minutes = (secs + 30) / 60;
-    let log = move |_| {
-        let Some(c) = card() else {
-            error.set(Some("Pick the work item first.".into()));
-            return;
+    let ready = if no_item() {
+        !comment().trim().is_empty()
+    } else {
+        card().is_some()
+    };
+    let mut log = move || {
+        let c = if no_item() {
+            if comment().trim().is_empty() {
+                error.set(Some("Say what the time was for.".into()));
+                return;
+            }
+            0
+        } else {
+            let Some(c) = card() else {
+                error.set(Some("Pick the work item first.".into()));
+                return;
+            };
+            c
         };
+        if *saving.peek() {
+            return;
+        }
         saving.set(true);
         error.set(None);
         let form = TimeDialogState {
             card: c,
             pick_item: false,
+            no_item: no_item(),
             editing: None,
             can_delete: false,
             from_timer: false,
@@ -1107,7 +1143,7 @@ fn QuickLog(
             ends_now: false,
             start: format_time_of_day(start.time()),
             activity: activity(),
-            comment: String::new(),
+            comment: if no_item() { comment() } else { String::new() },
         };
         spawn(async move {
             let result = time_tracking::save_entry(st, form).await;
@@ -1136,15 +1172,38 @@ fn QuickLog(
                 }
                 button { class: "x", r#type: "button", aria_label: "Cancel", onclick: move |_| onclose.call(()), Icon { svg: icons::CLOSE } }
             }
-            ParentPicker {
-                options: loggable_items(st),
-                value: card(),
-                noun: "work items",
-                label: "Work item",
-                recent_label: "Logged this week",
-                foot: "Includes items closed recently".to_owned(),
-                autofocus: card().is_none(),
-                onpick: move |id| card.set(id),
+            if no_item() {
+                input {
+                    class: "in",
+                    r#type: "text",
+                    aria_label: "What the time was for",
+                    placeholder: "What was it? E.g. Team meeting, support call",
+                    value: "{comment}",
+                    onmounted: move |e| async move { let _ = e.set_focus(true).await; },
+                    oninput: move |e| comment.set(e.value()),
+                    onkeydown: move |e| if e.key() == Key::Enter { log(); },
+                }
+            } else {
+                ParentPicker {
+                    options: loggable_items(st),
+                    value: card(),
+                    noun: "work items",
+                    label: "Work item",
+                    recent_label: "Logged this week",
+                    foot: "Includes items closed recently".to_owned(),
+                    autofocus: card().is_none(),
+                    onpick: move |id| card.set(id),
+                }
+            }
+            button {
+                class: "ghostbtn nowi",
+                r#type: "button",
+                aria_pressed: "{no_item()}",
+                onclick: move |_| {
+                    no_item.toggle();
+                    error.set(None);
+                },
+                if no_item() { "Log on a work item instead" } else { "Not on a work item (meeting, support, …)" }
             }
             if !activities.is_empty() {
                 span { class: "select-wrap",
@@ -1168,6 +1227,11 @@ fn QuickLog(
                     r#type: "button",
                     onclick: move |_| {
                         open_time_dialog_at(st, card(), start, secs, Some(activity()));
+                        if no_item() && let Some(f) = st.time_dialog.write().as_mut() {
+                            f.card = 0;
+                            f.no_item = true;
+                            f.comment = comment();
+                        }
                         onclose.call(());
                     },
                     "More options"
@@ -1175,8 +1239,8 @@ fn QuickLog(
                 button {
                     class: "primary",
                     r#type: "button",
-                    disabled: saving() || card().is_none(),
-                    onclick: log,
+                    disabled: saving() || !ready,
+                    onclick: move |_| log(),
                     if saving() { span { class: "spinner" } }
                     "Log {format_duration(secs)}"
                 }
