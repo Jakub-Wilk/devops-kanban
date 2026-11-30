@@ -595,8 +595,9 @@ main.panel.fill .board-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; -
 /* Pointer offsets are read on the entry itself (element_coordinates), so its text ignores the pointer. */
 .tt-ev .l1, .tt-ev .when, .tt-ev .nt, .tt-ev .warn { pointer-events: none; }
 .tt-ev.short { flex-direction: row; align-items: center; gap: 6px; padding-top: 0; padding-bottom: 0; }
-.tt-ev.short .t, .tt-ev.short .nt { display: none; }
-.tt-ev.short .when { margin-left: auto; }
+.tt-ev.short .id, .tt-ev.short .nt { display: none; }
+.tt-ev.short .l1 { flex: 1 1 0; }
+.tt-ev.short .when { flex: none; margin-left: auto; }
 .tt-ev .rz { position: absolute; left: 0; right: 0; height: 7px; cursor: ns-resize; }
 .tt-ev .rz.a { top: 0; } .tt-ev .rz.b { bottom: 0; }
 .tt-ev .rz::after { content: ''; position: absolute; left: 50%; width: 24px; height: 3px; margin-left: -12px; border-radius: 2px; background: color-mix(in srgb, var(--ac) 70%, #fff); opacity: 0; transition: opacity .15s; }
