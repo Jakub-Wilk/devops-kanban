@@ -102,6 +102,7 @@ search box is not saved. Empty lists mean "no filter".
 | Key                     | Type     | Default | Meaning |
 |-------------------------|----------|---------|---------|
 | `iteration`             | string?  | none    | Iteration path from the header picker (includes child iterations) |
+| `default_area`          | string?  | none    | Area of new items that don't take one from a parent (top-level and one-off items, or before a parent is picked). None = the team's first area. Set in *Settings* while that team's board is loaded |
 | `list_sort`             | string   | `backlog` | Order of the List within each parent: `backlog` (ADO rank; the only order you can drag in) or `target_date` |
 | `<tab>.epic_states`     | string[] | `[]`    | Epic statuses shown |
 | `<tab>.assignees`       | string[] | `[]`    | `@me`, `@unassigned` or a `uniqueName` |
@@ -112,6 +113,7 @@ search box is not saved. Empty lists mean "no filter".
 ```toml
 [views."IT Finance/IT Finance Team"]
 iteration = "IT Finance\\Sprint 12"
+default_area = "IT Finance\\Penny"
 
 [views."IT Finance/IT Finance Team".list]
 epic_states = ["New", "Active"]

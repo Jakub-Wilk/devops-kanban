@@ -121,7 +121,7 @@ fn derive(st: crate::state::AppState, ws: &Workspace) -> TlData {
         .last()
         .and_then(|l| l.default_type.clone())
         .unwrap_or_else(|| "User Story".into());
-    let area = crate::components::epic_list::default_area(ws);
+    let area = crate::components::epic_list::default_area(ws, &view);
     let style = st.settings.read().appearance.timeline.clone();
 
     // Not reactive: picked up again whenever the workspace or settings change.

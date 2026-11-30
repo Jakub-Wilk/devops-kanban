@@ -267,7 +267,7 @@ pub fn Kanban(board: String, search_focus: Signal<Option<std::rc::Rc<MountedData
     let area = epic_sel
         .and_then(|e| ws.cards.get(&e))
         .map(|e| e.area_path.clone())
-        .unwrap_or_else(|| default_area(ws));
+        .unwrap_or_else(|| default_area(ws, &view));
     drop(ws_guard);
 
     let hidden_n = hidden.len();

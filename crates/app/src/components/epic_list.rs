@@ -13,7 +13,7 @@
 use std::collections::{HashMap, HashSet};
 
 use dioxus::prelude::*;
-use kanban_core::config::ListSort;
+use kanban_core::config::{ListSort, ViewPrefs};
 use kanban_core::filters::{self, ListRow};
 use kanban_core::{Card, CardId, StateCategory, Workspace};
 
@@ -101,7 +101,7 @@ pub fn EpicList(search_focus: Signal<Option<std::rc::Rc<MountedData>>>) -> Eleme
         .is_filtering()
         .then(|| hierarchy.roots.len().saturating_sub(roots_shown))
         .filter(|n| *n > 0);
-    let default_area = default_area(ws);
+    let default_area = default_area(ws, &view);
     let style = st.settings.read().appearance.list.clone();
     drop(ws_guard);
 
@@ -532,10 +532,10 @@ fn row_data(
         .collect()
 }
 
-/// The first team area, used for new items without a parent.
-pub fn default_area(ws: &Workspace) -> String {
-    ws.areas
-        .first()
-        .cloned()
+/// Area of new items without a parent: the team's *Default area* setting, else its first area.
+pub fn default_area(ws: &Workspace, view: &ViewPrefs) -> String {
+    view.default_area()
+        .map(str::to_owned)
+        .or_else(|| ws.areas.first().cloned())
         .unwrap_or_else(|| ws.project.clone())
 }

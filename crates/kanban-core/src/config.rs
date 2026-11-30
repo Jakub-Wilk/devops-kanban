@@ -189,6 +189,18 @@ pub struct ViewPrefs {
     pub timeline: TabFilters,
     /// Order of the List's rows within each parent.
     pub list_sort: ListSort,
+    /// Area of new items that don't take one from a parent. `None` = the team's first area.
+    pub default_area: Option<String>,
+}
+
+impl ViewPrefs {
+    /// [`Self::default_area`], trimmed; `None` when unset or blank.
+    pub fn default_area(&self) -> Option<&str> {
+        self.default_area
+            .as_deref()
+            .map(str::trim)
+            .filter(|a| !a.is_empty())
+    }
 }
 
 /// The List's order. Only `Backlog` (ADO's rank) allows drag-to-reorder.
@@ -523,6 +535,26 @@ mod tests {
     }
 
     #[test]
+    fn default_area() {
+        let mut s = Settings::default();
+        assert_eq!(s.view_prefs("P", "T").default_area(), None);
+        let prefs = ViewPrefs {
+            default_area: Some("P\\Web".into()),
+            ..ViewPrefs::default()
+        };
+        s.set_view_prefs("P", "T", prefs);
+        let back = Settings::from_toml(&s.to_toml().unwrap()).unwrap();
+        assert_eq!(back.view_prefs("P", "T").default_area(), Some("P\\Web"));
+        assert_eq!(back.view_prefs("P", "Other").default_area(), None);
+        // Blank counts as unset.
+        let blank = ViewPrefs {
+            default_area: Some("  ".into()),
+            ..ViewPrefs::default()
+        };
+        assert_eq!(blank.default_area(), None);
+    }
+
+    #[test]
     fn hidden_columns_round_trip() {
         let mut s = Settings {
             organization: "o".into(),
@@ -588,6 +620,7 @@ mod tests {
                 ..TabFilters::default()
             },
             list_sort: ListSort::TargetDate,
+            default_area: Some("IT Finance\\Penny".into()),
         };
         s.set_view_prefs("IT Finance", "IT Finance Team", prefs.clone());
         let back = Settings::from_toml(&s.to_toml().unwrap()).unwrap();

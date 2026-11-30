@@ -1,9 +1,12 @@
-//! Settings editor (see docs/settings.md), including the 7pace time tracking token. How rows and
-//! cards look is set per view, under *View options* in the board's top bar
-//! (`components/view_options.rs`).
+//! Settings editor (see docs/settings.md), including the loaded team's default area and the 7pace
+//! time tracking token. How rows and cards look is set per view, under *View options* in the
+//! board's top bar (`components/view_options.rs`).
+
+use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 
+use crate::components::filters::update_view_prefs;
 use crate::components::icons;
 use crate::components::widgets::Icon;
 use crate::routes::Route;
@@ -110,6 +113,7 @@ pub fn Settings() -> Element {
                                 },
                             }
                         }
+                        DefaultAreaSetting {}
                         div { class: "row",
                             div { strong { "Log level" } p { "tracing filter, e.g. info or kanban_core=debug. RUST_LOG overrides it; applies on restart." } }
                             input {
@@ -126,6 +130,58 @@ pub fn Settings() -> Element {
                     }
                     TimeTrackingSettings {}
                 }
+            }
+        }
+    }
+}
+
+/// The loaded team's *Default area* (`views.<project>/<team>.default_area`). Hidden until a board
+/// is loaded, since the choices are that team's areas.
+#[component]
+fn DefaultAreaSetting() -> Element {
+    let st = use_app();
+    let ws_guard = st.workspace.read();
+    let Some(ws) = ws_guard.as_ref() else {
+        return rsx! {};
+    };
+    let (project, team) = (ws.project.clone(), ws.team.clone());
+    let current = st
+        .settings
+        .read()
+        .view_prefs(&project, &team)
+        .default_area()
+        .map(str::to_owned);
+    let first = ws.areas.first().cloned().unwrap_or_else(|| project.clone());
+    // The team's areas plus the sub-areas its items use, and the saved one even if gone.
+    let areas: BTreeSet<String> = ws
+        .areas
+        .iter()
+        .cloned()
+        .chain(ws.cards.values().map(|c| c.area_path.clone()))
+        .chain(current.clone())
+        .filter(|a| !a.is_empty())
+        .collect();
+    drop(ws_guard);
+    rsx! {
+        div { class: "row",
+            div {
+                strong { "Default area" }
+                p { "Area of new items in {team} that don't take one from their parent (top-level and one-off items, or no parent picked yet)." }
+            }
+            span { class: "select-wrap", style: "flex: none",
+                select {
+                    class: "field",
+                    style: "width: 260px",
+                    onchange: move |e: FormEvent| {
+                        let v = e.value();
+                        update_view_prefs(st, &project, &team, |p| p.default_area = (!v.is_empty()).then_some(v));
+                    },
+                    option { value: "", selected: current.is_none(), "Team default ({first})" }
+                    for a in areas {
+                        option { key: "{a}", value: "{a}", selected: current.as_deref() == Some(a.as_str()), "{a}" }
+                    }
+                }
+                span { class: "chev", Icon { svg: icons::CHEVRON_DOWN } }
             }
         }
     }
